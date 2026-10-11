@@ -34,7 +34,7 @@ impl MusicPlayer {
         };
     }
 
-    fn featch_current_song(&mut self) {
+    fn update(&mut self) {
         self.current_song = self.mpd.currentsong().expect("Failed to get current track");
         self.status = self.mpd.status().expect("Failed to get status");
     }
@@ -43,6 +43,41 @@ impl MusicPlayer {
         self.mpd
             .toggle_pause()
             .expect("Failed to toggle play state");
+    }
+
+    fn toggle_repeat(&mut self) {
+        match self.status.repeat {
+            true => self.mpd.repeat(false).expect("Failed to disable repeat"),
+            false => self.mpd.repeat(true).expect("Failed to enable repeat"),
+        };
+    }
+
+    fn toggle_shuffle(&mut self) {
+        match self.status.random {
+            true => self.mpd.random(false).expect("Failed to disable random"),
+            false => self.mpd.random(true).expect("Failed to enable random"),
+        };
+    }
+
+    fn toggle_single(&mut self) {
+        match self.status.single {
+            true => self.mpd.single(false).expect("Failed to disable single"),
+            false => self.mpd.single(true).expect("Failed to enable single"),
+        };
+    }
+
+    fn toggle_consume(&mut self) {
+        match self.status.consume {
+            true => self.mpd.consume(false).expect("Failed to disable consume"),
+            false => self.mpd.consume(true).expect("Failed to enable consume"),
+        };
+    }
+
+    fn toggle_crossfade(&mut self) {
+        let _ = match self.status.crossfade {
+            Some(_) => self.mpd.crossfade(0),
+            None => self.mpd.crossfade(5),
+        };
     }
 
     fn exit(&mut self) {
@@ -56,8 +91,7 @@ impl MusicPlayer {
         self.connect();
 
         while !self.exit {
-            self.featch_current_song();
-
+            self.update();
             terminal.draw(|frame| self.draw(frame))?;
             self.handle_events()?;
         }
@@ -84,6 +118,11 @@ impl MusicPlayer {
     fn handle_key_event(&mut self, key_event: KeyEvent) {
         match key_event.code {
             KeyCode::Char('p') => self.toggle_pause(),
+            KeyCode::Char('r') => self.toggle_repeat(),
+            KeyCode::Char('z') => self.toggle_shuffle(),
+            KeyCode::Char('s') => self.toggle_single(),
+            KeyCode::Char('c') => self.toggle_consume(),
+            KeyCode::Char('x') => self.toggle_crossfade(),
             KeyCode::Char('q') => self.exit(),
             _ => {}
         }

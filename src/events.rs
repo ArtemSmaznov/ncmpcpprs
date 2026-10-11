@@ -1,6 +1,7 @@
 use crossterm::event;
+use mpd::Status;
 
 pub(crate) enum Event {
     Input(event::KeyEvent),
-    Progress(f64),
+    Playback(Status),
 }

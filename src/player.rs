@@ -1,4 +1,4 @@
-use std::{io, sync::mpsc, thread, time::Duration};
+use std::{io, sync::mpsc, thread};
 
 use crossterm::event::{self, KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Song, Status};
@@ -26,7 +26,6 @@ pub(crate) struct MusicPlayer {
     // current_queue: Option<_>,
     // playlists: Vec<_>,
     exit: bool,
-    background_progress: f64,
 }
 
 impl MusicPlayer {
@@ -100,17 +99,12 @@ impl MusicPlayer {
             Self::handle_input_events(tx);
         });
 
-        let tx = event_tx.clone();
-        thread::spawn(move || {
-            run_background_tread(tx);
-        });
-
         while !self.exit {
-            self.update();
             match event_rx.recv().unwrap() {
                 Event::Input(key_event) => self.handle_key_event(key_event),
-                Event::Progress(progress) => self.background_progress = progress,
+                Event::Playback(status) => self.status = status,
             };
+            self.update();
             terminal.draw(|frame| self.draw(frame))?;
         }
 
@@ -215,19 +209,7 @@ impl Widget for &MusicPlayer {
 
         Gauge::default()
             .gauge_style(Style::default().fg(Color::Green))
-            // .ratio(elapsed.as_secs_f64() / duration.as_secs_f64())
-            .ratio(self.background_progress)
+            .ratio(elapsed.as_secs_f64() / duration.as_secs_f64())
             .render(progress_bar_area, buf);
-    }
-}
-
-fn run_background_tread(tx: mpsc::Sender<Event>) {
-    let mut progress = 0_f64;
-    let increment = 0.01_f64;
-    loop {
-        thread::sleep(Duration::from_millis(100));
-        progress += increment;
-        progress = progress.min(1_f64);
-        tx.send(Event::Progress(progress)).unwrap();
     }
 }

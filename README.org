@@ -1,0 +1,5 @@
+#+title:       NCurses Music Player Client Plus Plus Rust
+#+author:      Artem Smaznov
+#+description: An ncmpcpp inspired mpd player
+#+startup:     overview
+

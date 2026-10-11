@@ -1,6 +1,7 @@
 use player::MusicPlayer;
 
 // mod panes;
+mod events;
 mod player;
 
 fn main() -> color_eyre::Result<()> {

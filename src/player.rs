@@ -5,7 +5,7 @@ use mpd::{Client, Song, Status};
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Layout, Rect},
-    style::{Color, Stylize},
+    style::{Color, Style, Stylize},
     text::Line,
     widgets::{Block, Borders, Gauge, Widget},
     DefaultTerminal, Frame,
@@ -181,6 +181,7 @@ impl Widget for &MusicPlayer {
             .title_top(Line::from(format!("Vol: {}%", volume)).right_aligned())
             .borders(Borders::TOP)
             .render(title_area, buf);
+
         Block::new()
             .title_top(Line::from(format!("[{}]", &state)).left_aligned())
             .title_top(Line::from(artist).fg(Color::Yellow).bold().centered())
@@ -188,6 +189,7 @@ impl Widget for &MusicPlayer {
             .render(artist_area, buf);
 
         Gauge::default()
+            .gauge_style(Style::default().fg(Color::Green))
             .ratio(elapsed.as_secs_f64() / duration.as_secs_f64())
             .render(progress_bar_area, buf);
     }

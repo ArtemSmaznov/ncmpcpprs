@@ -1,12 +1,13 @@
 use std::io;
 
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
-use mpd::{Client, Song};
+use mpd::{Client, Song, Status};
 use ratatui::{
     buffer::Buffer,
-    layout::{Alignment, Constraint, Direction, Layout, Rect},
+    layout::{Constraint, Layout, Rect},
+    style::{Color, Stylize},
     text::Line,
-    widgets::Widget,
+    widgets::{Block, Borders, Gauge, Widget},
     DefaultTerminal, Frame,
 };
 
@@ -19,6 +20,7 @@ const DEFAULT_PORT: &str = "6600";
 pub(crate) struct MusicPlayer {
     mpd: Client,
     current_song: Option<Song>,
+    status: Status,
     // current_queue: Option<_>,
     // playlists: Vec<_>,
     exit: bool,
@@ -34,6 +36,7 @@ impl MusicPlayer {
 
     fn featch_current_song(&mut self) {
         self.current_song = self.mpd.currentsong().expect("Failed to get current track");
+        self.status = self.mpd.status().expect("Failed to get status");
     }
 
     fn toggle_pause(&mut self) {
@@ -92,10 +95,13 @@ impl Widget for &MusicPlayer {
         // let pane = QueuePane::default();
         // pane.render(area, buf);
 
-        let layout = Layout::default()
-            .direction(Direction::Vertical)
-            .constraints(vec![Constraint::Max(1), Constraint::Max(1)])
-            .split(area);
+        let pane_layout = Layout::vertical([
+            Constraint::Max(1),
+            Constraint::Fill(1),
+            Constraint::Max(1),
+            Constraint::Max(1),
+        ]);
+        let [title_area, artist_area, _, progress_bar_area] = pane_layout.areas(area);
 
         let (title, artist) = match self.current_song.clone() {
             Some(current) => (
@@ -105,12 +111,45 @@ impl Widget for &MusicPlayer {
             None => ("-".to_string(), "-".to_string()),
         };
 
-        Line::from(title)
-            .alignment(Alignment::Center)
-            .render(layout[0], buf);
+        let (elapsed, duration) = self.status.time.unwrap_or_default();
+        let state = match self.status.state {
+            mpd::State::Stop => "stopped",
+            mpd::State::Play => "playing",
+            mpd::State::Pause => "paused",
+        };
 
-        Line::from(artist)
-            .alignment(Alignment::Center)
-            .render(layout[1], buf);
+        let volume = self.status.volume;
+
+        let flags: String = format!(
+            "{}{}{}{}{}{}",
+            if self.status.repeat { 'r' } else { '-' },
+            if self.status.random { 'z' } else { '-' },
+            if self.status.single { 's' } else { '-' },
+            if self.status.consume { 'c' } else { '-' },
+            match self.status.crossfade {
+                Some(_) => 'x',
+                None => '-',
+            },
+            match self.status.updating_db {
+                Some(_) => 'U',
+                None => '-',
+            },
+        );
+
+        Block::new()
+            .title_top(Line::from(format!("{:?}/{:?}", &elapsed, &duration)).left_aligned())
+            .title_top(Line::from(title.bold()).centered())
+            .title_top(Line::from(format!("Vol: {}%", volume)).right_aligned())
+            .borders(Borders::TOP)
+            .render(title_area, buf);
+        Block::new()
+            .title_top(Line::from(format!("[{}]", &state)).left_aligned())
+            .title_top(Line::from(artist).fg(Color::Yellow).bold().centered())
+            .title_top(Line::from(format!("[{}]", flags).bold()).right_aligned())
+            .render(artist_area, buf);
+
+        Gauge::default()
+            .ratio(elapsed.as_secs_f64() / duration.as_secs_f64())
+            .render(progress_bar_area, buf);
     }
 }

@@ -1,6 +1,4 @@
-use std::{io, sync::mpsc, thread};
-
-use crossterm::event::{self, KeyCode, KeyEvent, KeyEventKind};
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Song, Status};
 use ratatui::{
     buffer::Buffer,
@@ -11,24 +9,31 @@ use ratatui::{
     DefaultTerminal, Frame,
 };
 
-use crate::events::Event;
+use crate::events::{AppEvent, Event, EventHandler};
 
 // use crate::panes::queue::QueuePane;
 
 const DEFAULT_HOST: &str = "localhost";
 const DEFAULT_PORT: &str = "6600";
+const DEFAULT_CROSSFADE_SEC: i64 = 5;
 
+/// Application.
 #[derive(Debug, Default)]
 pub(crate) struct MusicPlayer {
     mpd: Client,
     current_song: Option<Song>,
     status: Status,
-    // current_queue: Option<_>,
-    // playlists: Vec<_>,
-    exit: bool,
+    events: EventHandler,
+    quit: bool,
 }
 
 impl MusicPlayer {
+    /// Constructs a new instance of [`MusicPlayer`].
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Establish connection to `MPD`.
     fn connect(&mut self) {
         self.mpd = match Client::connect(format!("{}:{}", DEFAULT_HOST, DEFAULT_PORT)) {
             Ok(connection) => connection,
@@ -41,12 +46,14 @@ impl MusicPlayer {
         self.status = self.mpd.status().expect("Failed to get status");
     }
 
+    /// Toggle between playing and pausing music.
     fn toggle_pause(&mut self) {
         self.mpd
             .toggle_pause()
             .expect("Failed to toggle play state");
     }
 
+    /// Toggle `repeat` mode, flag `r`.
     fn toggle_repeat(&mut self) {
         match self.status.repeat {
             true => self.mpd.repeat(false).expect("Failed to disable repeat"),
@@ -54,6 +61,7 @@ impl MusicPlayer {
         };
     }
 
+    /// Toggle `shuffle` mode, flag `z`.
     fn toggle_shuffle(&mut self) {
         match self.status.random {
             true => self.mpd.random(false).expect("Failed to disable random"),
@@ -61,6 +69,7 @@ impl MusicPlayer {
         };
     }
 
+    /// Toggle `single` mode, flag `s`.
     fn toggle_single(&mut self) {
         match self.status.single {
             true => self.mpd.single(false).expect("Failed to disable single"),
@@ -68,6 +77,7 @@ impl MusicPlayer {
         };
     }
 
+    /// Toggle `consume` mode, flag `c`.
     fn toggle_consume(&mut self) {
         match self.status.consume {
             true => self.mpd.consume(false).expect("Failed to disable consume"),
@@ -75,47 +85,60 @@ impl MusicPlayer {
         };
     }
 
+    /// Toggle `cross fade`, flag `x`.
     fn toggle_crossfade(&mut self) {
         let _ = match self.status.crossfade {
             Some(_) => self.mpd.crossfade(0),
-            None => self.mpd.crossfade(5),
+            None => self.mpd.crossfade(DEFAULT_CROSSFADE_SEC),
         };
     }
 
-    fn exit(&mut self) {
-        self.exit = true;
+    /// Handles the tick event of the terminal.
+    ///
+    /// The tick event is where you can update the state of your application
+    /// with any logic that needs to be updated at a fixed frame rate e.g.
+    /// polling a server, updating an animation.
+    fn tick(&self) {}
+
+    /// Set running to false to exit the application.
+    fn quit(&mut self) {
+        self.quit = true;
     }
 }
 
 impl MusicPlayer {
-    /// runs the application's main loop until the user quits
-    pub fn run(&mut self, terminal: &mut DefaultTerminal) -> io::Result<()> {
+    /// Run the application's main loop.
+    pub fn run(&mut self, terminal: &mut DefaultTerminal) -> color_eyre::Result<()> {
         self.connect();
-
-        let (event_tx, event_rx) = mpsc::channel::<Event>();
-
-        let tx = event_tx.clone();
-        thread::spawn(move || {
-            Self::handle_input_events(tx);
-        });
-
-        while !self.exit {
-            match event_rx.recv().unwrap() {
-                Event::Input(key_event) => self.handle_key_event(key_event),
-                Event::Playback(status) => self.status = status,
-            };
+        while !self.quit {
             self.update();
             terminal.draw(|frame| self.draw(frame))?;
+            self.handle_events()?;
         }
-
         Ok(())
     }
 
-    fn handle_key_event(&mut self, key_event: KeyEvent) {
-        if key_event.kind != KeyEventKind::Press {
-            return;
+    /// Handle the events.
+    pub fn handle_events(&mut self) -> color_eyre::Result<()> {
+        match self.events.next()? {
+            Event::Tick => self.tick(),
+            Event::Crossterm(event) => match event {
+                crossterm::event::Event::Key(key_event)
+                    if key_event.kind == KeyEventKind::Press =>
+                {
+                    self.handle_key_event(key_event)?
+                }
+                _ => {}
+            },
+            Event::App(app_event) => match app_event {
+                AppEvent::Quit => self.quit(),
+            },
         }
+        Ok(())
+    }
 
+    /// Handles the key events and updates the state of [`MusicPlayer`].
+    fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
         match key_event.code {
             KeyCode::Char('p') => self.toggle_pause(),
             KeyCode::Char('r') => self.toggle_repeat(),
@@ -123,9 +146,10 @@ impl MusicPlayer {
             KeyCode::Char('s') => self.toggle_single(),
             KeyCode::Char('c') => self.toggle_consume(),
             KeyCode::Char('x') => self.toggle_crossfade(),
-            KeyCode::Char('q') => self.exit(),
+            KeyCode::Char('q') => self.events.send(AppEvent::Quit),
             _ => {}
         }
+        Ok(())
     }
 
     fn draw(&self, frame: &mut Frame) {
@@ -133,22 +157,8 @@ impl MusicPlayer {
     }
 }
 
-impl MusicPlayer {
-    fn handle_input_events(tx: mpsc::Sender<Event>) {
-        loop {
-            match event::read().unwrap() {
-                // it's important to check that the event is a key press event as
-                // crossterm also emits key release and repeat events on Windows.
-                event::Event::Key(key_event) if key_event.kind == KeyEventKind::Press => {
-                    tx.send(Event::Input(key_event)).unwrap()
-                }
-                _ => {}
-            }
-        }
-    }
-}
-
 impl Widget for &MusicPlayer {
+    /// Renders the user interface widgets.
     fn render(self, area: Rect, buf: &mut Buffer) {
         // let pane = QueuePane::default();
         // pane.render(area, buf);

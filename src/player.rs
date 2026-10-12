@@ -1,16 +1,8 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Song, Status};
-use ratatui::{
-    buffer::Buffer,
-    layout::{Constraint, Layout, Rect},
-    widgets::Widget,
-    DefaultTerminal, Frame,
-};
+use ratatui::{DefaultTerminal, Frame};
 
-use crate::{
-    events::{AppEvent, Event, EventHandler},
-    widgets::{footer::PlayerFooter, header::PlayerHeader},
-};
+use crate::events::{AppEvent, Event, EventHandler};
 
 const DEFAULT_HOST: &str = "localhost";
 const DEFAULT_PORT: &str = "6600";
@@ -20,8 +12,8 @@ const DEFAULT_CROSSFADE_SEC: i64 = 5;
 #[derive(Debug, Default)]
 pub(crate) struct MusicPlayer {
     mpd: Client,
-    status: Status,
-    current_song: Option<Song>,
+    pub(crate) status: Status,
+    pub(crate) current_song: Option<Song>,
     events: EventHandler,
     quit: bool,
 }
@@ -161,21 +153,5 @@ impl MusicPlayer {
 
     fn draw(&self, frame: &mut Frame) {
         frame.render_widget(self, frame.area());
-    }
-}
-
-impl Widget for &MusicPlayer {
-    /// Renders the user interface widgets.
-    fn render(self, area: Rect, buf: &mut Buffer) {
-        let pane_layout =
-            Layout::vertical([Constraint::Max(2), Constraint::Fill(1), Constraint::Max(2)]);
-
-        let [header_area, _, footer_area] = pane_layout.areas(area);
-        let (elapsed, duration) = self.status.time.unwrap_or_default();
-        let status = self.status.clone();
-        let current_song = self.current_song.clone();
-
-        PlayerHeader::new(status, current_song).render(header_area, buf);
-        PlayerFooter::new(elapsed, duration).render(footer_area, buf);
     }
 }

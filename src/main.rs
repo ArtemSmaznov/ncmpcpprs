@@ -3,6 +3,7 @@ use player::MusicPlayer;
 // mod panes;
 pub(crate) mod events;
 pub(crate) mod player;
+pub(crate) mod ui;
 pub(crate) mod widgets;
 
 fn main() -> color_eyre::Result<()> {

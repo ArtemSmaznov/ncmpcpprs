@@ -41,6 +41,18 @@ impl PlayerFooter {
 impl Widget for PlayerFooter {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        // FIXME convert into a new type
+        if self.duration.is_zero() {
+            return;
+        }
+
+        let progress = self.elapsed.as_secs_f64() / self.duration.as_secs_f64();
+        let progress = if (0.0..=1.0).contains(&progress) {
+            progress
+        } else {
+            0.0
+        };
+
         Gauge::default()
             .block(
                 Block::new()
@@ -56,7 +68,7 @@ impl Widget for PlayerFooter {
                     ),
             )
             .gauge_style(Style::default().green().bold())
-            .ratio(self.elapsed.as_secs_f64() / self.duration.as_secs_f64())
+            .ratio(progress)
             .render(area, buf);
     }
 }

@@ -200,13 +200,15 @@ impl Widget for &MusicPlayer {
             if self.status.random { 'z' } else { '-' },
             if self.status.single { 's' } else { '-' },
             if self.status.consume { 'c' } else { '-' },
-            match self.status.crossfade {
-                Some(_) => 'x',
-                None => '-',
+            if self.status.crossfade.is_some() {
+                'x'
+            } else {
+                '-'
             },
-            match self.status.updating_db {
-                Some(_) => 'U',
-                None => '-',
+            if self.status.updating_db.is_some() {
+                'U'
+            } else {
+                '-'
             },
         );
 

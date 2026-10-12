@@ -1,19 +1,18 @@
-use std::time::Duration;
-
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Song, Status};
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Layout, Rect},
-    style::{Color, Style, Stylize},
+    style::{Color, Stylize},
     text::Line,
-    widgets::{Block, Borders, Gauge, Widget},
+    widgets::{Block, Borders, Widget},
     DefaultTerminal, Frame,
 };
 
-use crate::events::{AppEvent, Event, EventHandler};
-
-// use crate::panes::queue::QueuePane;
+use crate::{
+    events::{AppEvent, Event, EventHandler},
+    widgets::footer::PlayerFooter,
+};
 
 const DEFAULT_HOST: &str = "localhost";
 const DEFAULT_PORT: &str = "6600";
@@ -170,14 +169,11 @@ impl MusicPlayer {
 impl Widget for &MusicPlayer {
     /// Renders the user interface widgets.
     fn render(self, area: Rect, buf: &mut Buffer) {
-        // let pane = QueuePane::default();
-        // pane.render(area, buf);
-
         let pane_layout = Layout::vertical([
             Constraint::Max(1),
             Constraint::Fill(1),
             Constraint::Max(1),
-            Constraint::Max(1),
+            Constraint::Max(2),
         ]);
         let [title_area, artist_area, _, progress_bar_area] = pane_layout.areas(area);
 
@@ -190,9 +186,6 @@ impl Widget for &MusicPlayer {
         };
 
         let (elapsed, duration) = self.status.time.unwrap_or_default();
-        let elapsed_display = display_duration(elapsed);
-        let duration_display = display_duration(duration);
-
         let state = match self.status.state {
             mpd::State::Stop => "stopped",
             mpd::State::Play => "playing",
@@ -218,10 +211,6 @@ impl Widget for &MusicPlayer {
         );
 
         Block::new()
-            .title_top(
-                Line::from(format!("{}/{}", &elapsed_display, &duration_display).bold())
-                    .left_aligned(),
-            )
             .title_top(Line::from(title.bold()).centered())
             .title_top(Line::from(format!("Vol: {}%", volume)).right_aligned())
             .borders(Borders::TOP)
@@ -233,68 +222,6 @@ impl Widget for &MusicPlayer {
             .title_top(Line::from(format!("[{}]", flags).bold()).right_aligned())
             .render(artist_area, buf);
 
-        Gauge::default()
-            .gauge_style(Style::default().fg(Color::Green))
-            .ratio(elapsed.as_secs_f64() / duration.as_secs_f64())
-            .render(progress_bar_area, buf);
-    }
-}
-
-fn display_duration(duration: Duration) -> String {
-    let days = duration.as_secs() / 60 / 60 / 24;
-    let hours = (duration.as_secs() / 60 / 60) % 24;
-    let minutes = (duration.as_secs() / 60) % 60;
-    let seconds = duration.as_secs() % 60;
-
-    if days > 0 {
-        format!("{days}d {hours}:{minutes:02}:{seconds:02}")
-    } else if hours > 0 {
-        format!("{hours}:{minutes:02}:{seconds:02}")
-    } else {
-        format!("{minutes}:{seconds:02}")
-    }
-}
-
-#[cfg(test)]
-mod duration {
-    use super::*;
-
-    #[test]
-    fn just_seconds() {
-        let duration = Duration::from_secs(1);
-        assert_eq!(display_duration(duration), "0:01".to_string());
-    }
-
-    #[test]
-    fn one_minute_seconds() {
-        let duration = Duration::from_mins(1) + Duration::from_secs(1);
-        assert_eq!(display_duration(duration), "1:01".to_string());
-    }
-
-    #[test]
-    fn one_hour_minutes_seconds() {
-        let duration = Duration::from_hours(1) + Duration::from_mins(1) + Duration::from_secs(1);
-        assert_eq!(display_duration(duration), "1:01:01".to_string());
-    }
-
-    #[test]
-    fn one_day_hours_minutes_seconds() {
-        let duration = Duration::from_hours(24)
-            + Duration::from_hours(1)
-            + Duration::from_mins(1)
-            + Duration::from_secs(1);
-        assert_eq!(display_duration(duration), "1d 1:01:01".to_string());
-    }
-
-    #[test]
-    fn no_minutes() {
-        let duration = Duration::from_hours(1) + Duration::from_secs(1);
-        assert_eq!(display_duration(duration), "1:00:01".to_string());
-    }
-
-    #[test]
-    fn just_days() {
-        let duration = Duration::from_hours(5 * 24);
-        assert_eq!(display_duration(duration), "5d 0:00:00".to_string());
+        PlayerFooter::new(elapsed, duration).render(progress_bar_area, buf);
     }
 }

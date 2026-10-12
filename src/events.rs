@@ -8,7 +8,8 @@ use color_eyre::eyre::WrapErr;
 use crossterm::event::{self, Event as CrosstermEvent};
 
 /// The frequency at which tick events are emitted.
-const TICK_FPS: f64 = 30.0;
+// FIXME tick 30.0 introduces a noticeable lag for KeyEvents
+const TICK_FPS: f64 = 5.0;
 
 /// Representation of all possible events.
 #[derive(Clone, Debug)]
@@ -35,6 +36,18 @@ pub(crate) enum Event {
 /// You can extend this enum with your own custom events.
 #[derive(Clone, Debug)]
 pub(crate) enum AppEvent {
+    /// Toggle between playing and paused states.
+    TogglePlayback,
+    /// Toggle `repeat` mode, flag `r`.
+    ToggleRepeat,
+    /// Toggle `shuffle` mode, flag `z`.
+    ToggleShuffle,
+    /// Toggle `single` mode, flag `s`.
+    ToggleSingle,
+    /// Toggle `consume` mode, flag `c`.
+    ToggleConsume,
+    /// Toggle `cross fade`, flag `x`.
+    ToggleCrossfade,
     /// Quit the application.
     Quit,
 }
@@ -61,7 +74,7 @@ impl Default for EventHandler {
 
 impl EventHandler {
     /// Constructs a new instance of [`EventHandler`].
-    pub fn new() -> Self {
+    pub fn _new() -> Self {
         Self::default()
     }
 

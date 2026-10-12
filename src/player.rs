@@ -39,6 +39,7 @@ impl MusicPlayer {
             Ok(connection) => connection,
             Err(e) => panic!("Failed to connect to MPD: {}", e),
         };
+        self.update();
     }
 
     fn update(&mut self) {
@@ -47,7 +48,7 @@ impl MusicPlayer {
     }
 
     /// Toggle between playing and pausing music.
-    fn toggle_pause(&mut self) {
+    fn toggle_playback(&mut self) {
         self.mpd
             .toggle_pause()
             .expect("Failed to toggle play state");
@@ -98,7 +99,9 @@ impl MusicPlayer {
     /// The tick event is where you can update the state of your application
     /// with any logic that needs to be updated at a fixed frame rate e.g.
     /// polling a server, updating an animation.
-    fn tick(&self) {}
+    fn tick(&mut self) {
+        self.update();
+    }
 
     /// Set running to false to exit the application.
     fn quit(&mut self) {
@@ -111,7 +114,6 @@ impl MusicPlayer {
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> color_eyre::Result<()> {
         self.connect();
         while !self.quit {
-            self.update();
             terminal.draw(|frame| self.draw(frame))?;
             self.handle_events()?;
         }
@@ -131,6 +133,12 @@ impl MusicPlayer {
                 _ => {}
             },
             Event::App(app_event) => match app_event {
+                AppEvent::TogglePlayback => self.toggle_playback(),
+                AppEvent::ToggleRepeat => self.toggle_repeat(),
+                AppEvent::ToggleShuffle => self.toggle_shuffle(),
+                AppEvent::ToggleSingle => self.toggle_single(),
+                AppEvent::ToggleConsume => self.toggle_consume(),
+                AppEvent::ToggleCrossfade => self.toggle_crossfade(),
                 AppEvent::Quit => self.quit(),
             },
         }
@@ -140,12 +148,12 @@ impl MusicPlayer {
     /// Handles the key events and updates the state of [`MusicPlayer`].
     fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
         match key_event.code {
-            KeyCode::Char('p') => self.toggle_pause(),
-            KeyCode::Char('r') => self.toggle_repeat(),
-            KeyCode::Char('z') => self.toggle_shuffle(),
-            KeyCode::Char('s') => self.toggle_single(),
-            KeyCode::Char('c') => self.toggle_consume(),
-            KeyCode::Char('x') => self.toggle_crossfade(),
+            KeyCode::Char('p') => self.events.send(AppEvent::TogglePlayback),
+            KeyCode::Char('r') => self.events.send(AppEvent::ToggleRepeat),
+            KeyCode::Char('z') => self.events.send(AppEvent::ToggleShuffle),
+            KeyCode::Char('s') => self.events.send(AppEvent::ToggleSingle),
+            KeyCode::Char('c') => self.events.send(AppEvent::ToggleConsume),
+            KeyCode::Char('x') => self.events.send(AppEvent::ToggleCrossfade),
             KeyCode::Char('q') => self.events.send(AppEvent::Quit),
             _ => {}
         }

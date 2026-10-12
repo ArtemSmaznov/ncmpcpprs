@@ -34,12 +34,20 @@ impl Widget for &PlayerHeader {
 
         let [first_line, second_line] = layout.areas(area);
 
-        let (title, artist) = match self.current_song.clone() {
+        // FIXME
+        let (title, artist, album) = match self.current_song.clone() {
             Some(current) => (
                 current.title.unwrap_or("unknown".to_string()),
                 current.artist.unwrap_or("unknown".to_string()),
+                current
+                    .tags
+                    .iter()
+                    .find(|tag| tag.0 == "Album")
+                    .expect("no Album tag on Song")
+                    .1
+                    .clone(),
             ),
-            None => ("-".to_string(), "-".to_string()),
+            None => ("-".to_string(), "-".to_string(), "-".to_string()),
         };
 
         let state = match self.status.state {
@@ -58,7 +66,14 @@ impl Widget for &PlayerHeader {
 
         Block::new()
             .title_top(Line::from(format!("[{}]", &state).bold()).left_aligned())
-            .title_top(Line::from(artist).fg(Color::Yellow).bold().centered())
+            .title_top(
+                Line::from_iter([
+                    artist.yellow().bold(),
+                    " - ".fg(Color::default()),
+                    album.cyan(),
+                ])
+                .centered(),
+            )
             .title_top(Line::from(format!("[{}]", self.flags()).bold()).right_aligned())
             .render(second_line, buf);
     }

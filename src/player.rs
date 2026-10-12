@@ -3,15 +3,13 @@ use mpd::{Client, Song, Status};
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Layout, Rect},
-    style::{Color, Stylize},
-    text::Line,
-    widgets::{Block, Borders, Widget},
+    widgets::Widget,
     DefaultTerminal, Frame,
 };
 
 use crate::{
     events::{AppEvent, Event, EventHandler},
-    widgets::footer::PlayerFooter,
+    widgets::{footer::PlayerFooter, header::PlayerHeader},
 };
 
 const DEFAULT_HOST: &str = "localhost";
@@ -22,8 +20,8 @@ const DEFAULT_CROSSFADE_SEC: i64 = 5;
 #[derive(Debug, Default)]
 pub(crate) struct MusicPlayer {
     mpd: Client,
-    current_song: Option<Song>,
     status: Status,
+    current_song: Option<Song>,
     events: EventHandler,
     quit: bool,
 }
@@ -169,61 +167,15 @@ impl MusicPlayer {
 impl Widget for &MusicPlayer {
     /// Renders the user interface widgets.
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let pane_layout = Layout::vertical([
-            Constraint::Max(1),
-            Constraint::Fill(1),
-            Constraint::Max(1),
-            Constraint::Max(2),
-        ]);
-        let [title_area, artist_area, _, progress_bar_area] = pane_layout.areas(area);
+        let pane_layout =
+            Layout::vertical([Constraint::Max(2), Constraint::Fill(1), Constraint::Max(2)]);
 
-        let (title, artist) = match self.current_song.clone() {
-            Some(current) => (
-                current.title.unwrap_or("unknown".to_string()),
-                current.artist.unwrap_or("unknown".to_string()),
-            ),
-            None => ("-".to_string(), "-".to_string()),
-        };
-
+        let [header_area, _, footer_area] = pane_layout.areas(area);
         let (elapsed, duration) = self.status.time.unwrap_or_default();
-        let state = match self.status.state {
-            mpd::State::Stop => "stopped",
-            mpd::State::Play => "playing",
-            mpd::State::Pause => "paused",
-        };
+        let status = self.status.clone();
+        let current_song = self.current_song.clone();
 
-        let volume = self.status.volume;
-
-        let flags: String = format!(
-            "{}{}{}{}{}{}",
-            if self.status.repeat { 'r' } else { '-' },
-            if self.status.random { 'z' } else { '-' },
-            if self.status.single { 's' } else { '-' },
-            if self.status.consume { 'c' } else { '-' },
-            if self.status.crossfade.is_some() {
-                'x'
-            } else {
-                '-'
-            },
-            if self.status.updating_db.is_some() {
-                'U'
-            } else {
-                '-'
-            },
-        );
-
-        Block::new()
-            .title_top(Line::from(title.bold()).centered())
-            .title_top(Line::from(format!("Vol: {}%", volume)).right_aligned())
-            .borders(Borders::TOP)
-            .render(title_area, buf);
-
-        Block::new()
-            .title_top(Line::from(format!("[{}]", &state).bold()).left_aligned())
-            .title_top(Line::from(artist).fg(Color::Yellow).bold().centered())
-            .title_top(Line::from(format!("[{}]", flags).bold()).right_aligned())
-            .render(artist_area, buf);
-
-        PlayerFooter::new(elapsed, duration).render(progress_bar_area, buf);
+        PlayerHeader::new(status, current_song).render(header_area, buf);
+        PlayerFooter::new(elapsed, duration).render(footer_area, buf);
     }
 }

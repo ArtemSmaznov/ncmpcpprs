@@ -32,6 +32,7 @@ impl Widget for &PlayerHeader {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let mut header = Block::new();
 
+        let tab = String::from("[1] Queue");
         let volume = self.status.volume;
         let flags = self.flags();
         let state = match self.status.state {
@@ -40,6 +41,7 @@ impl Widget for &PlayerHeader {
             mpd::State::Pause => "paused",
         };
 
+        header = header.title_top(Line::from(tab).left_aligned());
         header = header.title_bottom(Line::from(format!("[{}]", state)).bold().left_aligned());
 
         if let Some(song) = self.current_song.clone() {

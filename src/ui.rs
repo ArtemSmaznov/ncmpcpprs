@@ -3,26 +3,31 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Style, Stylize},
     text::{Line, Span},
-    widgets::{Block, Gauge, Widget},
+    widgets::{Block, Borders, Gauge, Paragraph, Widget},
 };
 
 use crate::{
     player::MusicPlayer,
-    widgets::{footer::PlayerFooter, header::PlayerHeader},
+    widgets::{footer::PlayerFooter, header::PlayerHeader, info_separator::PlayerQueueInfo},
 };
 
 impl Widget for &MusicPlayer {
     /// Renders the user interface widgets.
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let pane_layout =
-            Layout::vertical([Constraint::Max(2), Constraint::Fill(1), Constraint::Max(2)]);
+        let pane_layout = Layout::vertical([
+            Constraint::Max(2),
+            Constraint::Max(3),
+            Constraint::Fill(1),
+            Constraint::Max(2),
+        ]);
 
-        let [header_area, _, footer_area] = pane_layout.areas(area);
+        let [header_area, info_area, _, footer_area] = pane_layout.areas(area);
         let (elapsed, duration) = self.status.time.unwrap_or_default();
         let status = self.status.clone();
         let current_song = self.current_song.clone();
 
         PlayerHeader::new(status, current_song).render(header_area, buf);
+        PlayerQueueInfo::new().render(info_area, buf);
         PlayerFooter::new(elapsed, duration).render(footer_area, buf);
     }
 }
@@ -66,6 +71,22 @@ impl Widget for &PlayerHeader {
     }
 }
 
+impl Widget for &PlayerQueueInfo {
+    /// Renders the widget.
+    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        let playlist_info = "Queue info";
+        Paragraph::new(playlist_info)
+            .block(
+                Block::new()
+                    .borders(Borders::TOP | Borders::BOTTOM)
+                    .border_style(Style::new().black()),
+            )
+            .bold()
+            .centered()
+            .render(area, buf);
+    }
+}
+
 impl Widget for &PlayerFooter {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
@@ -95,7 +116,7 @@ impl Widget for &PlayerFooter {
                             .right_aligned(),
                     ),
             )
-            .gauge_style(Style::default().green().bold())
+            .gauge_style(Style::new().green().bold())
             .ratio(progress)
             .render(area, buf);
     }

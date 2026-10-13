@@ -1,9 +1,9 @@
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Layout, Rect},
-    style::{Color, Style, Stylize},
-    text::Line,
-    widgets::{Block, Borders, Gauge, Widget},
+    style::{Style, Stylize},
+    text::{Line, Span},
+    widgets::{Block, Gauge, Widget},
 };
 
 use crate::{
@@ -30,52 +30,37 @@ impl Widget for &MusicPlayer {
 impl Widget for &PlayerHeader {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
-        let layout = Layout::vertical([Constraint::Max(1), Constraint::Max(1)]);
+        let mut header = Block::new();
 
-        let [first_line, second_line] = layout.areas(area);
-
-        // FIXME
-        let (title, artist, album) = match self.current_song.clone() {
-            Some(current) => (
-                current.title.unwrap_or("unknown".to_string()),
-                current.artist.unwrap_or("unknown".to_string()),
-                current
-                    .tags
-                    .iter()
-                    .find(|tag| tag.0 == "Album")
-                    .expect("no Album tag on Song")
-                    .1
-                    .clone(),
-            ),
-            None => ("-".to_string(), "-".to_string(), "-".to_string()),
-        };
-
+        let volume = self.status.volume;
+        let flags = self.flags();
         let state = match self.status.state {
             mpd::State::Stop => "stopped",
             mpd::State::Play => "playing",
             mpd::State::Pause => "paused",
         };
 
-        let volume = self.status.volume;
+        header = header.title_bottom(Line::from(format!("[{}]", state)).bold().left_aligned());
 
-        Block::new()
-            .title_top(Line::from(title.bold()).centered())
-            .title_top(Line::from(format!("Vol: {}%", volume)).right_aligned())
-            .borders(Borders::TOP)
-            .render(first_line, buf);
+        if let Some(song) = self.current_song.clone() {
+            let mut album_suffixed = Vec::with_capacity(1);
+            let title = song.title.unwrap_or(String::from("unknown"));
+            let artist = song.artist.unwrap_or(String::from("unknown"));
 
-        Block::new()
-            .title_top(Line::from(format!("[{}]", &state).bold()).left_aligned())
-            .title_top(
-                Line::from_iter([
-                    artist.yellow().bold(),
-                    " - ".fg(Color::default()),
-                    album.cyan(),
-                ])
-                .centered(),
-            )
-            .title_top(Line::from(format!("[{}]", self.flags()).bold()).right_aligned())
-            .render(second_line, buf);
+            header = header.title_top(Line::from(title).bold().centered());
+            album_suffixed.push(Span::from(artist).bold().yellow());
+
+            if let Some((_, album)) = song.tags.iter().find(|(key, _)| key == "Album") {
+                album_suffixed.push(Span::from(" - "));
+                album_suffixed.push(Span::from(album.clone()).cyan());
+                header = header.title_bottom(Line::from(album_suffixed).centered());
+            }
+        }
+
+        header = header.title_top(Line::from(format!("Vol: {volume}%")).right_aligned());
+        header = header.title_bottom(Line::from(format!("[{flags}]")).bold().right_aligned());
+
+        header.render(area, buf);
     }
 }
 

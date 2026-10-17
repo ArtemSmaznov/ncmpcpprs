@@ -3,12 +3,15 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Style, Stylize},
     text::{Line, Span},
-    widgets::{Block, Borders, Gauge, Paragraph, Widget},
+    widgets::{Block, Borders, Gauge, Paragraph, Row, Table, Widget},
 };
 
 use crate::{
     player::MusicPlayer,
-    widgets::{footer::PlayerFooter, header::PlayerHeader, info_separator::PlayerQueueInfo},
+    widgets::{
+        footer::PlayerFooter, header::PlayerHeader, info_separator::PlayerQueueInfo,
+        queue::PlayerQueue,
+    },
 };
 
 impl Widget for &MusicPlayer {
@@ -21,13 +24,15 @@ impl Widget for &MusicPlayer {
             Constraint::Max(2),
         ]);
 
-        let [header_area, info_area, _, footer_area] = pane_layout.areas(area);
+        let [header_area, info_area, body_area, footer_area] = pane_layout.areas(area);
         let (elapsed, duration) = self.status.time.unwrap_or_default();
         let status = self.status.clone();
         let current_song = self.current_song.clone();
+        let queue = self.queue.clone();
 
         PlayerHeader::new(status, current_song).render(header_area, buf);
         PlayerQueueInfo::new().render(info_area, buf);
+        PlayerQueue::new(queue).render(body_area, buf);
         PlayerFooter::new(elapsed, duration).render(footer_area, buf);
     }
 }
@@ -83,6 +88,48 @@ impl Widget for &PlayerQueueInfo {
             )
             .bold()
             .centered()
+            .render(area, buf);
+    }
+}
+
+impl Widget for &PlayerQueue {
+    /// Renders the widget.
+    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        let header = Row::new(["Artist", "Track", "Title", "Album", "Time"]).bottom_margin(1);
+
+        let mut rows = Vec::new();
+        self.queue.clone().into_iter().for_each(|song| {
+            let artist = match song.artist {
+                Some(artist) => artist,
+                None => String::from("-"),
+            };
+
+            let title = match song.title {
+                Some(title) => title,
+                None => String::from("-"),
+            };
+
+            let album = String::from("-");
+            let track = String::from("");
+            let duration = match song.duration {
+                Some(duration) => duration.as_secs().to_string(),
+                None => String::from("-"),
+            };
+
+            rows.push(Row::new([artist, track, title, album, duration]));
+        });
+
+        let widths = [
+            Constraint::Fill(1),
+            Constraint::Max(5),
+            Constraint::Fill(1),
+            Constraint::Fill(1),
+            Constraint::Max(5),
+        ];
+
+        Table::new(rows, widths)
+            .header(header.bold().yellow())
+            .column_spacing(1)
             .render(area, buf);
     }
 }

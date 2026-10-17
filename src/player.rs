@@ -14,6 +14,7 @@ pub(crate) struct MusicPlayer {
     mpd: Client,
     pub(crate) status: Status,
     pub(crate) current_song: Option<Song>,
+    pub(crate) queue: Vec<Song>,
     events: EventHandler,
     quit: bool,
 }
@@ -31,6 +32,7 @@ impl MusicPlayer {
             Err(e) => panic!("Failed to connect to MPD: {}", e),
         };
         self.update();
+        self.queue = self.mpd.queue().unwrap_or_default();
     }
 
     fn update(&mut self) {

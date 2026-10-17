@@ -73,11 +73,6 @@ impl Default for EventHandler {
 }
 
 impl EventHandler {
-    /// Constructs a new instance of [`EventHandler`].
-    pub fn _new() -> Self {
-        Self::default()
-    }
-
     /// Receives an event from the sender.
     ///
     /// This function blocks until and event is received.

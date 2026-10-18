@@ -5,7 +5,7 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Style, Stylize},
     text::{Line, Span},
-    widgets::{Block, Borders, Gauge, Paragraph, Row, Table, Widget},
+    widgets::{Block, Borders, Cell, Gauge, Paragraph, Row, Table, Widget},
 };
 
 use crate::{
@@ -109,38 +109,42 @@ impl Widget for &PlayerQueue {
 
         let mut rows = Vec::new();
         self.queue.clone().into_iter().for_each(|song| {
-            let artist = match song.artist {
+            let artist = Cell::new(match song.artist {
                 Some(artist) => artist,
                 None => String::from("-"),
-            };
+            })
+            .yellow();
 
-            let title = match song.title {
+            let title = Cell::new(match song.title {
                 Some(title) => title,
                 None => String::from("-"),
-            };
+            });
 
-            let album = String::from("-");
-            let track = String::from("");
-            let duration = match song.duration {
+            let album = Cell::new("-").cyan();
+            let track = Cell::new("").green();
+            let duration = Cell::new(match song.duration {
                 Some(duration) => Timestamp::from(duration),
                 None => String::from("-"),
-            };
+            })
+            .magenta();
 
             rows.push(Row::new([artist, track, title, album, duration]));
         });
 
-        let widths = [
-            Constraint::Fill(1),
-            Constraint::Max(5),
-            Constraint::Fill(1),
-            Constraint::Fill(1),
-            Constraint::Max(5),
-        ];
-
-        Table::new(rows, widths)
-            .header(header.bold().yellow())
-            .column_spacing(1)
-            .render(area, buf);
+        Table::new(
+            rows,
+            [
+                Constraint::Fill(1),
+                Constraint::Max(5),
+                Constraint::Fill(3),
+                Constraint::Fill(1),
+                Constraint::Max(7),
+            ],
+        )
+        .header(header.bold().yellow())
+        .column_spacing(1)
+        .row_highlight_style(Style::new().bold().on_gray().reversed())
+        .render(area, buf);
     }
 }
 

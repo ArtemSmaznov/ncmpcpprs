@@ -36,7 +36,7 @@ impl Widget for &MusicPlayer {
         PlayerHeader::new(status, current_song).render(header_area, buf);
         PlayerQueueInfo::new(&queue).render(info_area, buf);
         PlayerQueue::new(&queue).render(body_area, buf);
-        PlayerFooter::new(elapsed, duration).render(footer_area, buf);
+        PlayerFooter::new(&self.status, elapsed, duration).render(footer_area, buf);
     }
 }
 
@@ -53,9 +53,22 @@ impl Widget for &PlayerHeader {
             mpd::State::Play => "playing",
             mpd::State::Pause => "paused",
         };
+        let color = match self.status.state {
+            mpd::State::Play => Style::new().green(),
+            mpd::State::Pause => Style::new().yellow(),
+            mpd::State::Stop => Style::new().blue(),
+        };
 
         header = header.title_top(Line::from(tab).left_aligned());
-        header = header.title_bottom(Line::from(format!("[{}]", state)).bold().left_aligned());
+        header = header.title_bottom(
+            Line::from_iter([
+                Span::from("["),
+                Span::from(state).style(color),
+                Span::from("]"),
+            ])
+            .bold()
+            .left_aligned(),
+        );
 
         if let Some(song) = self.current_song.clone() {
             let mut album_suffixed = Vec::with_capacity(1);
@@ -163,6 +176,12 @@ impl Widget for &PlayerFooter {
             0.0
         };
 
+        let color = match self.status.state {
+            mpd::State::Play => Style::new().green(),
+            mpd::State::Pause => Style::new().light_yellow(),
+            _ => Style::new().red(),
+        };
+
         Gauge::default()
             .block(
                 Block::new()
@@ -177,7 +196,7 @@ impl Widget for &PlayerFooter {
                             .right_aligned(),
                     ),
             )
-            .gauge_style(Style::new().green().bold())
+            .gauge_style(color.bold())
             .ratio(progress)
             .render(area, buf);
     }

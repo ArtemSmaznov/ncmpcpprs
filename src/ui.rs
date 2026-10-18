@@ -13,34 +13,34 @@ use crate::{
     player::MusicPlayer,
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
-        footer::PlayerFooter, header::PlayerHeader, info_separator::PlayerQueueInfo,
-        song_info::SongInfo,
+        footer::PlayerFooter, header::PlayerHeader, modeline::Modeline, song_info::SongInfo,
     },
 };
+
+// application as a whole
 
 impl Widget for &MusicPlayer {
     /// Renders the user interface widgets.
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let pane_layout = Layout::vertical([
-            Constraint::Max(2),
-            Constraint::Max(3),
-            Constraint::Fill(1),
-            Constraint::Max(2),
-        ]);
+        let pane_layout =
+            Layout::vertical([Constraint::Max(2), Constraint::Fill(1), Constraint::Max(2)]);
 
-        let [header_area, modeline_area, body_area, footer_area] = pane_layout.areas(area);
+        let [header_area, body_area, footer_area] = pane_layout.areas(area);
         let (elapsed, duration) = self.status().time.unwrap_or_default();
         let status = self.status();
         let current_song = self.current_song();
         let queue = self.queue();
 
+        let pane = QueuePane::new(queue);
+        // let pane = SongInfo::_new(&current_song.unwrap());
+
         PlayerHeader::new(status, current_song).render(header_area, buf);
-        PlayerQueueInfo::new(queue).render(modeline_area, buf);
-        // SongInfo::new(&current_song.unwrap()).render(body_area, buf);
-        QueuePane::new(queue).render(body_area, buf);
+        pane.render(body_area, buf);
         PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }
 }
+
+// global player elements
 
 impl Widget for &PlayerHeader {
     /// Renders the widget.
@@ -94,9 +94,72 @@ impl Widget for &PlayerHeader {
     }
 }
 
-impl Widget for &PlayerQueueInfo {
+impl<'a> Widget for &Modeline<'a> {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        Paragraph::new(self.line().to_owned())
+            .block(
+                Block::new()
+                    .borders(Borders::TOP | Borders::BOTTOM)
+                    .border_style(Style::new().black()),
+            )
+            .centered()
+            .render(area, buf);
+    }
+}
+
+impl Widget for &PlayerFooter {
+    /// Renders the widget.
+    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        // FIXME convert into a new type
+        if self.duration().is_zero() {
+            return;
+        }
+
+        let progress = self.elapsed().as_secs_f64() / self.duration().as_secs_f64();
+        let progress = if (0.0..=1.0).contains(&progress) {
+            progress
+        } else {
+            0.0
+        };
+
+        let color = match self.status().state {
+            mpd::State::Play => Style::new().green(),
+            mpd::State::Pause => Style::new().light_yellow(),
+            _ => Style::new().red(),
+        };
+
+        Gauge::default()
+            .block(
+                Block::new()
+                    .title_top(
+                        Line::from(Timestamp::from(self.elapsed()))
+                            .bold()
+                            .left_aligned(),
+                    )
+                    .title_top(
+                        Line::from(Timestamp::from(self.duration()))
+                            .bold()
+                            .right_aligned(),
+                    ),
+            )
+            .gauge_style(color.bold())
+            .use_unicode(true)
+            .ratio(progress)
+            .render(area, buf);
+    }
+}
+
+// panes
+
+impl Widget for &QueuePane {
+    /// Renders the widget.
+    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        let pane_layout = Layout::vertical([Constraint::Max(3), Constraint::Fill(1)]);
+        let [modeline_area, body_area] = pane_layout.areas(area);
+
+        // modeline
+
         let tracks = self.queue().len();
         let length = LongDuration::from(
             self.queue()
@@ -105,29 +168,18 @@ impl Widget for &PlayerQueueInfo {
                 .sum::<Duration>(),
         );
 
-        Paragraph::new({
-            let mut text = Line::from(tracks.to_span().bold());
-            text.push_span(" tracks");
-            if tracks > 0 {
-                text.push_span(" | ");
-                text.push_span("length: ".bold());
-                text.push_span(&length);
-            }
-            text
-        })
-        .block(
-            Block::new()
-                .borders(Borders::TOP | Borders::BOTTOM)
-                .border_style(Style::new().black()),
-        )
-        .centered()
-        .render(area, buf);
-    }
-}
+        let mut line = Line::from(tracks.to_span().bold());
+        line.push_span(" tracks");
+        if tracks > 0 {
+            line.push_span(" | ");
+            line.push_span("length: ".bold());
+            line.push_span(&length);
+        }
 
-impl Widget for &QueuePane {
-    /// Renders the widget.
-    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        Modeline::from(line).render(modeline_area, buf);
+
+        // main body
+
         let header = Row::new(["Artist", "Track", "Title", "Album", "Time"]).bottom_margin(1);
 
         let mut rows = Vec::new();
@@ -183,9 +235,11 @@ impl Widget for &QueuePane {
         .header(header.bold().yellow())
         .column_spacing(2)
         .row_highlight_style(Style::new().bold().on_gray().reversed())
-        .render(area, buf);
+        .render(body_area, buf);
     }
 }
+
+// other windows
 
 impl Widget for &SongInfo {
     /// Renders the widget.
@@ -203,48 +257,6 @@ impl Widget for &SongInfo {
             .header(Row::new(["Tags"]).bottom_margin(1).bold().yellow())
             .column_spacing(2)
             .row_highlight_style(Style::new().bold().on_gray().reversed())
-            .render(area, buf);
-    }
-}
-
-impl Widget for &PlayerFooter {
-    /// Renders the widget.
-    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
-        // FIXME convert into a new type
-        if self.duration().is_zero() {
-            return;
-        }
-
-        let progress = self.elapsed().as_secs_f64() / self.duration().as_secs_f64();
-        let progress = if (0.0..=1.0).contains(&progress) {
-            progress
-        } else {
-            0.0
-        };
-
-        let color = match self.status().state {
-            mpd::State::Play => Style::new().green(),
-            mpd::State::Pause => Style::new().light_yellow(),
-            _ => Style::new().red(),
-        };
-
-        Gauge::default()
-            .block(
-                Block::new()
-                    .title_top(
-                        Line::from(Timestamp::from(self.elapsed()))
-                            .bold()
-                            .left_aligned(),
-                    )
-                    .title_top(
-                        Line::from(Timestamp::from(self.duration()))
-                            .bold()
-                            .right_aligned(),
-                    ),
-            )
-            .gauge_style(color.bold())
-            .use_unicode(true)
-            .ratio(progress)
             .render(area, buf);
     }
 }

@@ -133,19 +133,28 @@ impl Widget for &PlayerQueue {
                 None => String::from("-"),
             });
 
-            let album = if let Some((_, album)) = song.tags.iter().find(|(key, _)| key == "Album") {
-                album.to_owned()
-            } else {
-                String::from("-")
-            };
-            let album = Cell::new(album).cyan();
-
-            let track = Cell::new("").green();
-
-            let duration = Cell::new(match song.duration {
-                Some(duration) => Timestamp::from(duration),
+            let album = Cell::new(match song.tags.iter().find(|(key, _)| key == "Album") {
+                Some((_, album)) => album.to_owned(),
                 None => String::from("-"),
             })
+            .cyan();
+
+            let track = Cell::from(
+                Line::from(match song.tags.iter().find(|(key, _)| key == "Track") {
+                    Some((_, track)) => track.to_owned(),
+                    None => String::from(""),
+                })
+                .right_aligned(),
+            )
+            .green();
+
+            let duration = Cell::from(
+                Line::from(match song.duration {
+                    Some(duration) => Timestamp::from(duration),
+                    None => String::from("-"),
+                })
+                .right_aligned(),
+            )
             .magenta();
 
             rows.push(Row::new([artist, track, title, album, duration]));
@@ -162,7 +171,7 @@ impl Widget for &PlayerQueue {
             ],
         )
         .header(header.bold().yellow())
-        .column_spacing(1)
+        .column_spacing(2)
         .row_highlight_style(Style::new().bold().on_gray().reversed())
         .render(area, buf);
     }

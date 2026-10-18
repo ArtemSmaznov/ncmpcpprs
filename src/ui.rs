@@ -4,7 +4,7 @@ use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Layout, Rect},
     style::{Style, Stylize},
-    text::{Line, Span},
+    text::{Line, Span, ToSpan},
     widgets::{Block, Borders, Cell, Gauge, Paragraph, Row, Table, Widget},
 };
 
@@ -104,15 +104,23 @@ impl Widget for &PlayerQueueInfo {
                 .sum::<Duration>(),
         );
 
-        Paragraph::new(format!("Playlist ({} tracks, length: {})", tracks, length))
-            .block(
-                Block::new()
-                    .borders(Borders::TOP | Borders::BOTTOM)
-                    .border_style(Style::new().black()),
-            )
-            .bold()
-            .centered()
-            .render(area, buf);
+        Paragraph::new({
+            let mut text = Line::from(tracks.to_span().bold());
+            text.push_span(" tracks");
+            if tracks > 0 {
+                text.push_span(" | ");
+                text.push_span("length: ".bold());
+                text.push_span(&length);
+            }
+            text
+        })
+        .block(
+            Block::new()
+                .borders(Borders::TOP | Borders::BOTTOM)
+                .border_style(Style::new().black()),
+        )
+        .centered()
+        .render(area, buf);
     }
 }
 

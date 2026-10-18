@@ -13,7 +13,7 @@ use crate::{
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
         footer::PlayerFooter, header::PlayerHeader, info_separator::PlayerQueueInfo,
-        queue::PlayerQueue,
+        queue::PlayerQueue, song_info::SongInfo,
     },
 };
 
@@ -35,6 +35,7 @@ impl Widget for &MusicPlayer {
 
         PlayerHeader::new(status, current_song).render(header_area, buf);
         PlayerQueueInfo::new(queue).render(modeline_area, buf);
+        // SongInfo::new(&current_song.unwrap()).render(body_area, buf);
         PlayerQueue::new(queue).render(body_area, buf);
         PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }
@@ -174,6 +175,26 @@ impl Widget for &PlayerQueue {
         .column_spacing(2)
         .row_highlight_style(Style::new().bold().on_gray().reversed())
         .render(area, buf);
+    }
+}
+
+impl Widget for &SongInfo {
+    /// Renders the widget.
+    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        let mut rows = Vec::new();
+
+        self.song().tags.iter().for_each(|(key, value)| {
+            let key = Cell::from(key.to_owned());
+            let value = Cell::from(value.to_owned());
+
+            rows.push(Row::new([key.bold().magenta(), value.yellow()]));
+        });
+
+        Table::new(rows, [Constraint::Max(30), Constraint::Fill(1)])
+            .header(Row::new(["Tags"]).bottom_margin(1).bold().yellow())
+            .column_spacing(2)
+            .row_highlight_style(Style::new().bold().on_gray().reversed())
+            .render(area, buf);
     }
 }
 

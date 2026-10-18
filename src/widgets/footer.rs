@@ -5,9 +5,9 @@ use mpd::Status;
 /// Player footer with progress bar.
 #[derive(Debug, Default)]
 pub(crate) struct PlayerFooter {
-    pub(crate) status: Status,
-    pub(crate) elapsed: Duration,
-    pub(crate) duration: Duration,
+    status: Status,
+    elapsed: Duration,
+    duration: Duration,
 }
 
 impl PlayerFooter {
@@ -19,5 +19,17 @@ impl PlayerFooter {
             elapsed,
             duration,
         }
+    }
+
+    pub fn status(&self) -> &Status {
+        &self.status
+    }
+
+    pub fn elapsed(&self) -> Duration {
+        self.elapsed
+    }
+
+    pub fn duration(&self) -> Duration {
+        self.duration
     }
 }

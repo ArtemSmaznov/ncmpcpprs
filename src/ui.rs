@@ -28,15 +28,15 @@ impl Widget for &MusicPlayer {
         ]);
 
         let [header_area, info_area, body_area, footer_area] = pane_layout.areas(area);
-        let (elapsed, duration) = self.status.time.unwrap_or_default();
-        let status = self.status.clone();
-        let current_song = self.current_song.clone();
-        let queue = self.queue.clone();
+        let (elapsed, duration) = self.status().time.unwrap_or_default();
+        let status = self.status();
+        let current_song = self.current_song();
+        let queue = self.queue();
 
         PlayerHeader::new(status, current_song).render(header_area, buf);
-        PlayerQueueInfo::new(&queue).render(info_area, buf);
-        PlayerQueue::new(&queue).render(body_area, buf);
-        PlayerFooter::new(&self.status, elapsed, duration).render(footer_area, buf);
+        PlayerQueueInfo::new(queue).render(info_area, buf);
+        PlayerQueue::new(queue).render(body_area, buf);
+        PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }
 }
 
@@ -46,14 +46,14 @@ impl Widget for &PlayerHeader {
         let mut header = Block::new();
 
         let tab = String::from("[1] Queue");
-        let volume = self.status.volume;
+        let volume = self.status().volume;
         let flags = self.flags();
-        let state = match self.status.state {
+        let state = match self.status().state {
             mpd::State::Stop => "stopped",
             mpd::State::Play => "playing",
             mpd::State::Pause => "paused",
         };
-        let color = match self.status.state {
+        let color = match self.status().state {
             mpd::State::Play => Style::new().green(),
             mpd::State::Pause => Style::new().yellow(),
             mpd::State::Stop => Style::new().blue(),
@@ -70,10 +70,10 @@ impl Widget for &PlayerHeader {
             .left_aligned(),
         );
 
-        if let Some(song) = self.current_song.clone() {
+        if let Some(song) = self.current_song() {
             let mut album_suffixed = Vec::with_capacity(1);
-            let title = song.title.unwrap_or(String::from("unknown"));
-            let artist = song.artist.unwrap_or(String::from("unknown"));
+            let title = song.title.to_owned().unwrap_or(String::from("unknown"));
+            let artist = song.artist.to_owned().unwrap_or(String::from("unknown"));
 
             header = header.title_top(Line::from(title).bold().centered());
             album_suffixed.push(Span::from(artist).bold().yellow());
@@ -95,9 +95,9 @@ impl Widget for &PlayerHeader {
 impl Widget for &PlayerQueueInfo {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
-        let tracks = self.queue.len();
+        let tracks = self.queue().len();
         let length = LongDuration::from(
-            self.queue
+            self.queue()
                 .iter()
                 .filter_map(|song| song.duration)
                 .sum::<Duration>(),
@@ -121,7 +121,7 @@ impl Widget for &PlayerQueue {
         let header = Row::new(["Artist", "Track", "Title", "Album", "Time"]).bottom_margin(1);
 
         let mut rows = Vec::new();
-        self.queue.clone().into_iter().for_each(|song| {
+        self.queue().to_owned().into_iter().for_each(|song| {
             let artist = Cell::new(match song.artist {
                 Some(artist) => artist,
                 None => String::from("-"),
@@ -165,18 +165,18 @@ impl Widget for &PlayerFooter {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         // FIXME convert into a new type
-        if self.duration.is_zero() {
+        if self.duration().is_zero() {
             return;
         }
 
-        let progress = self.elapsed.as_secs_f64() / self.duration.as_secs_f64();
+        let progress = self.elapsed().as_secs_f64() / self.duration().as_secs_f64();
         let progress = if (0.0..=1.0).contains(&progress) {
             progress
         } else {
             0.0
         };
 
-        let color = match self.status.state {
+        let color = match self.status().state {
             mpd::State::Play => Style::new().green(),
             mpd::State::Pause => Style::new().light_yellow(),
             _ => Style::new().red(),
@@ -186,12 +186,12 @@ impl Widget for &PlayerFooter {
             .block(
                 Block::new()
                     .title_top(
-                        Line::from(Timestamp::from(self.elapsed))
+                        Line::from(Timestamp::from(self.elapsed()))
                             .bold()
                             .left_aligned(),
                     )
                     .title_top(
-                        Line::from(Timestamp::from(self.duration))
+                        Line::from(Timestamp::from(self.duration()))
                             .bold()
                             .right_aligned(),
                     ),

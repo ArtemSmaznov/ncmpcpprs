@@ -3,16 +3,16 @@ use mpd::{Song, Status};
 /// Player header with song and playback info.
 #[derive(Debug, Default)]
 pub(crate) struct PlayerHeader {
-    pub(crate) status: Status,
-    pub(crate) current_song: Option<Song>,
+    status: Status,
+    current_song: Option<Song>,
 }
 
 impl PlayerHeader {
     /// Constructs a new instance of [`PlayerHeader`].
-    pub fn new(status: Status, current_song: Option<Song>) -> Self {
+    pub fn new(status: &Status, current_song: Option<&Song>) -> Self {
         Self {
-            status,
-            current_song,
+            status: status.to_owned(),
+            current_song: current_song.cloned(),
         }
     }
 
@@ -36,5 +36,13 @@ impl PlayerHeader {
                 off
             },
         )
+    }
+
+    pub fn status(&self) -> &Status {
+        &self.status
+    }
+
+    pub fn current_song(&self) -> Option<&Song> {
+        self.current_song.as_ref()
     }
 }

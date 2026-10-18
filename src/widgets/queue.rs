@@ -3,7 +3,7 @@ use mpd::Song;
 /// Player info separator with queue info.
 #[derive(Debug, Default)]
 pub(crate) struct PlayerQueue {
-    pub(crate) queue: Vec<Song>,
+    queue: Vec<Song>,
 }
 
 impl PlayerQueue {
@@ -12,5 +12,9 @@ impl PlayerQueue {
         Self {
             queue: queue.to_vec(),
         }
+    }
+
+    pub fn queue(&self) -> &[Song] {
+        &self.queue
     }
 }

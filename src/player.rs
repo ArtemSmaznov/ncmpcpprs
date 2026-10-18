@@ -12,9 +12,9 @@ const DEFAULT_CROSSFADE_SEC: i64 = 5;
 #[derive(Debug, Default)]
 pub(crate) struct MusicPlayer {
     mpd: Client,
-    pub(crate) status: Status,
-    pub(crate) current_song: Option<Song>,
-    pub(crate) queue: Vec<Song>,
+    status: Status,
+    current_song: Option<Song>,
+    queue: Vec<Song>,
     events: EventHandler,
     quit: bool,
 }
@@ -44,6 +44,18 @@ impl MusicPlayer {
     fn tick(&mut self) {
         self.pull_status();
         self.pull_current_song();
+    }
+
+    pub fn queue(&self) -> &[Song] {
+        &self.queue
+    }
+
+    pub fn status(&self) -> &Status {
+        &self.status
+    }
+
+    pub fn current_song(&self) -> Option<&Song> {
+        self.current_song.as_ref()
     }
 
     fn pull_status(&mut self) {

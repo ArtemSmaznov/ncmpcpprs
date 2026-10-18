@@ -213,6 +213,7 @@ impl Widget for &PlayerFooter {
                     ),
             )
             .gauge_style(color.bold())
+            .use_unicode(true)
             .ratio(progress)
             .render(area, buf);
     }

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Layout, Rect},
@@ -31,7 +33,7 @@ impl Widget for &MusicPlayer {
         let queue = self.queue.clone();
 
         PlayerHeader::new(status, current_song).render(header_area, buf);
-        PlayerQueueInfo::new().render(info_area, buf);
+        PlayerQueueInfo::new(&queue).render(info_area, buf);
         PlayerQueue::new(&queue).render(body_area, buf);
         PlayerFooter::new(elapsed, duration).render(footer_area, buf);
     }
@@ -79,16 +81,26 @@ impl Widget for &PlayerHeader {
 impl Widget for &PlayerQueueInfo {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
-        let playlist_info = "Queue info";
-        Paragraph::new(playlist_info)
-            .block(
-                Block::new()
-                    .borders(Borders::TOP | Borders::BOTTOM)
-                    .border_style(Style::new().black()),
-            )
-            .bold()
-            .centered()
-            .render(area, buf);
+        let tracks = self.queue.len();
+
+        let mut length = Duration::default();
+        self.queue
+            .iter()
+            .for_each(|song| length += song.duration.unwrap());
+
+        Paragraph::new(format!(
+            "Playlist ({} tracks, length: {})",
+            tracks,
+            format_args!("{} seconds", length.as_secs())
+        ))
+        .block(
+            Block::new()
+                .borders(Borders::TOP | Borders::BOTTOM)
+                .border_style(Style::new().black()),
+        )
+        .bold()
+        .centered()
+        .render(area, buf);
     }
 }
 

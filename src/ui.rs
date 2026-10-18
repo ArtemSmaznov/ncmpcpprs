@@ -10,6 +10,7 @@ use ratatui::{
 
 use crate::{
     player::MusicPlayer,
+    time_formats::LongDuration,
     widgets::{
         footer::PlayerFooter, header::PlayerHeader, info_separator::PlayerQueueInfo,
         queue::PlayerQueue,
@@ -82,25 +83,22 @@ impl Widget for &PlayerQueueInfo {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let tracks = self.queue.len();
+        let length = LongDuration::from(
+            self.queue
+                .iter()
+                .filter_map(|song| song.duration)
+                .sum::<Duration>(),
+        );
 
-        let mut length = Duration::default();
-        self.queue
-            .iter()
-            .for_each(|song| length += song.duration.unwrap());
-
-        Paragraph::new(format!(
-            "Playlist ({} tracks, length: {})",
-            tracks,
-            format_args!("{} seconds", length.as_secs())
-        ))
-        .block(
-            Block::new()
-                .borders(Borders::TOP | Borders::BOTTOM)
-                .border_style(Style::new().black()),
-        )
-        .bold()
-        .centered()
-        .render(area, buf);
+        Paragraph::new(format!("Playlist ({} tracks, length: {})", tracks, length))
+            .block(
+                Block::new()
+                    .borders(Borders::TOP | Borders::BOTTOM)
+                    .border_style(Style::new().black()),
+            )
+            .bold()
+            .centered()
+            .render(area, buf);
     }
 }
 

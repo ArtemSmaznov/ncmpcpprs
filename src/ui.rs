@@ -27,14 +27,14 @@ impl Widget for &MusicPlayer {
             Constraint::Max(2),
         ]);
 
-        let [header_area, info_area, body_area, footer_area] = pane_layout.areas(area);
+        let [header_area, modeline_area, body_area, footer_area] = pane_layout.areas(area);
         let (elapsed, duration) = self.status().time.unwrap_or_default();
         let status = self.status();
         let current_song = self.current_song();
         let queue = self.queue();
 
         PlayerHeader::new(status, current_song).render(header_area, buf);
-        PlayerQueueInfo::new(queue).render(info_area, buf);
+        PlayerQueueInfo::new(queue).render(modeline_area, buf);
         PlayerQueue::new(queue).render(body_area, buf);
         PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }

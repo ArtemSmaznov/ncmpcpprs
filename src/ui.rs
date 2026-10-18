@@ -133,8 +133,15 @@ impl Widget for &PlayerQueue {
                 None => String::from("-"),
             });
 
-            let album = Cell::new("-").cyan();
+            let album = if let Some((_, album)) = song.tags.iter().find(|(key, _)| key == "Album") {
+                album.to_owned()
+            } else {
+                String::from("-")
+            };
+            let album = Cell::new(album).cyan();
+
             let track = Cell::new("").green();
+
             let duration = Cell::new(match song.duration {
                 Some(duration) => Timestamp::from(duration),
                 None => String::from("-"),

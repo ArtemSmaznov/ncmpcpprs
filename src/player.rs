@@ -31,13 +31,31 @@ impl MusicPlayer {
             Ok(connection) => connection,
             Err(e) => panic!("Failed to connect to MPD: {}", e),
         };
-        self.update();
-        self.queue = self.mpd.queue().unwrap_or_default();
+        self.pull_status();
+        self.pull_current_song();
+        self.pull_queue();
     }
 
-    fn update(&mut self) {
-        self.current_song = self.mpd.currentsong().expect("Failed to get current track");
-        self.status = self.mpd.status().expect("Failed to get status");
+    /// Handles the tick event of the terminal.
+    ///
+    /// The tick event is where you can update the state of your application
+    /// with any logic that needs to be updated at a fixed frame rate e.g.
+    /// polling a server, updating an animation.
+    fn tick(&mut self) {
+        self.pull_status();
+        self.pull_current_song();
+    }
+
+    fn pull_status(&mut self) {
+        self.status = self.mpd.status().expect("Failed to pull status");
+    }
+
+    fn pull_current_song(&mut self) {
+        self.current_song = self.mpd.currentsong().unwrap_or(None);
+    }
+
+    fn pull_queue(&mut self) {
+        self.queue = self.mpd.queue().unwrap_or_default()
     }
 
     /// Toggle between playing and pausing music.
@@ -85,15 +103,6 @@ impl MusicPlayer {
             Some(_) => self.mpd.crossfade(0),
             None => self.mpd.crossfade(DEFAULT_CROSSFADE_SEC),
         };
-    }
-
-    /// Handles the tick event of the terminal.
-    ///
-    /// The tick event is where you can update the state of your application
-    /// with any logic that needs to be updated at a fixed frame rate e.g.
-    /// polling a server, updating an animation.
-    fn tick(&mut self) {
-        self.update();
     }
 
     /// Set running to false to exit the application.

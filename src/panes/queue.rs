@@ -2,12 +2,12 @@ use mpd::Song;
 
 /// Player info separator with queue info.
 #[derive(Debug, Default)]
-pub(crate) struct PlayerQueue {
+pub(crate) struct QueuePane {
     queue: Vec<Song>,
 }
 
-impl PlayerQueue {
-    /// Constructs a new instance of [`PlayerQueue`].
+impl QueuePane {
+    /// Constructs a new instance of [`QueuePane`].
     pub fn new(queue: &[Song]) -> Self {
         Self {
             queue: queue.to_vec(),

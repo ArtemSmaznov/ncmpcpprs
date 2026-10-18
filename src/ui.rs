@@ -9,11 +9,12 @@ use ratatui::{
 };
 
 use crate::{
+    panes::queue::QueuePane,
     player::MusicPlayer,
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
         footer::PlayerFooter, header::PlayerHeader, info_separator::PlayerQueueInfo,
-        queue::PlayerQueue, song_info::SongInfo,
+        song_info::SongInfo,
     },
 };
 
@@ -36,7 +37,7 @@ impl Widget for &MusicPlayer {
         PlayerHeader::new(status, current_song).render(header_area, buf);
         PlayerQueueInfo::new(queue).render(modeline_area, buf);
         // SongInfo::new(&current_song.unwrap()).render(body_area, buf);
-        PlayerQueue::new(queue).render(body_area, buf);
+        QueuePane::new(queue).render(body_area, buf);
         PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }
 }
@@ -124,7 +125,7 @@ impl Widget for &PlayerQueueInfo {
     }
 }
 
-impl Widget for &PlayerQueue {
+impl Widget for &QueuePane {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let header = Row::new(["Artist", "Track", "Title", "Album", "Time"]).bottom_margin(1);

@@ -32,7 +32,7 @@ impl Widget for &MusicPlayer {
 
         PlayerHeader::new(status, current_song).render(header_area, buf);
         PlayerQueueInfo::new().render(info_area, buf);
-        PlayerQueue::new(queue).render(body_area, buf);
+        PlayerQueue::new(&queue).render(body_area, buf);
         PlayerFooter::new(elapsed, duration).render(footer_area, buf);
     }
 }

@@ -8,7 +8,9 @@ pub(crate) struct PlayerQueue {
 
 impl PlayerQueue {
     /// Constructs a new instance of [`PlayerQueue`].
-    pub fn new(queue: Vec<Song>) -> Self {
-        Self { queue }
+    pub fn new(queue: &[Song]) -> Self {
+        Self {
+            queue: queue.to_vec(),
+        }
     }
 }

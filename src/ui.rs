@@ -79,7 +79,7 @@ impl Widget for &PlayerHeader {
             album_suffixed.push(Span::from(artist).bold().yellow());
 
             if let Some((_, album)) = song.tags.iter().find(|(key, _)| key == "Album") {
-                album_suffixed.push(Span::from(" - "));
+                album_suffixed.push(Span::from(" · "));
                 album_suffixed.push(Span::from(album.clone()).cyan());
                 header = header.title_bottom(Line::from(album_suffixed).centered());
             }

@@ -3,6 +3,7 @@ use std::time::Duration;
 pub(crate) struct LongDuration;
 
 impl LongDuration {
+    /// Formats a given [`Duration`] into a long duration format, e.g. `4 hours, 1 minute, 44 seconds`.
     pub fn from(duration: Duration) -> String {
         let mut result = Vec::new();
 
@@ -39,7 +40,7 @@ impl LongDuration {
 }
 
 #[cfg(test)]
-mod long {
+mod from {
     use super::*;
 
     #[test]

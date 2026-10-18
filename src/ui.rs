@@ -10,7 +10,7 @@ use ratatui::{
 
 use crate::{
     player::MusicPlayer,
-    time_formats::LongDuration,
+    time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
         footer::PlayerFooter, header::PlayerHeader, info_separator::PlayerQueueInfo,
         queue::PlayerQueue,
@@ -122,7 +122,7 @@ impl Widget for &PlayerQueue {
             let album = String::from("-");
             let track = String::from("");
             let duration = match song.duration {
-                Some(duration) => duration.as_secs().to_string(),
+                Some(duration) => Timestamp::from(duration),
                 None => String::from("-"),
             };
 
@@ -163,12 +163,12 @@ impl Widget for &PlayerFooter {
             .block(
                 Block::new()
                     .title_top(
-                        Line::from(self.timestamp(self.elapsed))
+                        Line::from(Timestamp::from(self.elapsed))
                             .bold()
                             .left_aligned(),
                     )
                     .title_top(
-                        Line::from(self.timestamp(self.duration))
+                        Line::from(Timestamp::from(self.duration))
                             .bold()
                             .right_aligned(),
                     ),

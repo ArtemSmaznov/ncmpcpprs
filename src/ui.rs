@@ -34,7 +34,7 @@ impl Widget for &MusicPlayer {
         let pane = QueuePane::new(queue);
         // let pane = SongInfo::_new(&current_song.unwrap());
 
-        PlayerHeader::new(status, current_song).render(header_area, buf);
+        PlayerHeader::new(&pane, status, current_song).render(header_area, buf);
         pane.render(body_area, buf);
         PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }
@@ -42,12 +42,12 @@ impl Widget for &MusicPlayer {
 
 // global player elements
 
-impl Widget for &PlayerHeader {
+impl<'a> Widget for &PlayerHeader<'a> {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let mut header = Block::new();
 
-        let tab = String::from("[1] Queue");
+        let tab = format!("[{}] {}", self.pane().key(), self.pane().name());
         let volume = self.status().volume;
         let flags = self.flags();
         let state = match self.status().state {

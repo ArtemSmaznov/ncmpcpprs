@@ -1,19 +1,35 @@
 use mpd::{Song, Status};
 
+use crate::panes::queue::QueuePane;
+
 /// Player header with song and playback info.
-#[derive(Debug, Default)]
-pub(crate) struct PlayerHeader {
+#[derive(Debug)]
+pub(crate) struct PlayerHeader<'a> {
+    pane: &'a QueuePane,
     status: Status,
     current_song: Option<Song>,
 }
 
-impl PlayerHeader {
+impl<'a> PlayerHeader<'a> {
     /// Constructs a new instance of [`PlayerHeader`].
-    pub fn new(status: &Status, current_song: Option<&Song>) -> Self {
+    pub fn new(pane: &'a QueuePane, status: &Status, current_song: Option<&Song>) -> Self {
         Self {
+            pane,
             status: status.to_owned(),
             current_song: current_song.cloned(),
         }
+    }
+
+    pub fn pane(&self) -> &QueuePane {
+        self.pane
+    }
+
+    pub fn status(&self) -> &Status {
+        &self.status
+    }
+
+    pub fn current_song(&self) -> Option<&Song> {
+        self.current_song.as_ref()
     }
 
     /// Returns playback flags to display in the UI, e.g. `[rzscxU]`
@@ -36,13 +52,5 @@ impl PlayerHeader {
                 off
             },
         )
-    }
-
-    pub fn status(&self) -> &Status {
-        &self.status
-    }
-
-    pub fn current_song(&self) -> Option<&Song> {
-        self.current_song.as_ref()
     }
 }

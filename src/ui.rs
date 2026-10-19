@@ -184,23 +184,7 @@ impl Widget for &QueuePane {
 
         let mut rows = Vec::new();
         self.queue().to_owned().into_iter().for_each(|song| {
-            let artist = Cell::new(match song.artist {
-                Some(artist) => artist,
-                None => String::from("-"),
-            })
-            .yellow();
-
-            let title = Cell::new(match song.title {
-                Some(title) => title,
-                None => String::from("-"),
-            });
-
-            let album = Cell::new(match song.tags.iter().find(|(key, _)| key == "Album") {
-                Some((_, album)) => album.to_owned(),
-                None => String::from("-"),
-            })
-            .cyan();
-
+            let artist = Cell::new(song.artist.unwrap_or_default()).yellow();
             let track = Cell::from(
                 Line::from(match song.tags.iter().find(|(key, _)| key == "Track") {
                     Some((_, track)) => track.to_owned(),
@@ -210,12 +194,19 @@ impl Widget for &QueuePane {
             )
             .green();
 
+            let title = Cell::new(song.title.unwrap_or_default());
+            let album = Cell::new(
+                song.tags
+                    .iter()
+                    .find(|(key, _)| key == "Album")
+                    .unwrap_or(&(String::default(), String::default()))
+                    .1
+                    .to_owned(),
+            )
+            .cyan();
+
             let duration = Cell::from(
-                Line::from(match song.duration {
-                    Some(duration) => Timestamp::from(duration),
-                    None => String::from("-"),
-                })
-                .right_aligned(),
+                Line::from(Timestamp::from(song.duration.unwrap_or_default())).right_aligned(),
             )
             .magenta();
 

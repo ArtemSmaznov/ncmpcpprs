@@ -9,7 +9,7 @@ use ratatui::{
 };
 
 use crate::{
-    panes::queue::QueuePane,
+    panes::{queue::QueuePane, Pane},
     player::MusicPlayer,
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{

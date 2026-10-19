@@ -1,1 +1,13 @@
+use ratatui::widgets::Widget;
+
 pub(crate) mod queue;
+
+pub(crate) trait Pane: Widget {
+    fn key(&self) -> char {
+        '1'
+    }
+
+    fn name(&self) -> &str {
+        "Pane"
+    }
+}

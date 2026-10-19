@@ -1,5 +1,7 @@
 use mpd::Song;
 
+use super::Pane;
+
 /// Player info separator with queue info.
 #[derive(Debug, Default)]
 pub(crate) struct QueuePane {
@@ -13,20 +15,22 @@ impl QueuePane {
     pub fn new(queue: &[Song]) -> Self {
         Self {
             key: '1',
-            name: String::from("Queue"),
-            queue: queue.to_vec(),
+            name: "Queue".into(),
+            queue: queue.into(),
         }
-    }
-
-    pub fn key(&self) -> char {
-        self.key
-    }
-
-    pub fn name(&self) -> &str {
-        &self.name
     }
 
     pub fn queue(&self) -> &[Song] {
         &self.queue
+    }
+}
+
+impl Pane for &QueuePane {
+    fn key(&self) -> char {
+        self.key
+    }
+
+    fn name(&self) -> &str {
+        &self.name
     }
 }

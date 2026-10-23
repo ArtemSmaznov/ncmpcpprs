@@ -1,6 +1,6 @@
 use mpd::Song;
 
-use super::Pane;
+use super::PlayerPane;
 
 /// Current playing queue.
 #[derive(Debug, Default)]
@@ -25,7 +25,7 @@ impl QueuePane {
     }
 }
 
-impl Pane for &QueuePane {
+impl PlayerPane for &QueuePane {
     fn key(&self) -> char {
         self.key
     }

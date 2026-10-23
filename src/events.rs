@@ -36,6 +36,8 @@ pub(crate) enum Event {
 /// You can extend this enum with your own custom events.
 #[derive(Clone, Debug)]
 pub(crate) enum AppEvent {
+    QueuePane,
+    PlaylistsPane,
     /// Toggle between playing and paused states.
     TogglePlayback,
     /// Toggle `repeat` mode, flag `r`.

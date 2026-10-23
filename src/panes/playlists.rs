@@ -1,6 +1,6 @@
 use mpd::Playlist;
 
-use super::Pane;
+use super::PlayerPane;
 
 /// Playlists editor
 #[derive(Debug, Default)]
@@ -25,7 +25,7 @@ impl PlaylistsPane {
     }
 }
 
-impl Pane for &PlaylistsPane {
+impl PlayerPane for &PlaylistsPane {
     fn key(&self) -> char {
         self.key
     }

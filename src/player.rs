@@ -2,7 +2,10 @@ use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Playlist, Song, Status};
 use ratatui::{DefaultTerminal, Frame};
 
-use crate::events::{AppEvent, Event, EventHandler};
+use crate::{
+    events::{AppEvent, Event, EventHandler},
+    panes::{playlists::PlaylistsPane, queue::QueuePane, Pane},
+};
 
 const DEFAULT_HOST: &str = "localhost";
 const DEFAULT_PORT: &str = "6600";
@@ -16,6 +19,7 @@ pub(crate) struct MusicPlayer {
     current_song: Option<Song>,
     queue: Vec<Song>,
     playlists: Vec<Playlist>,
+    pane: Pane,
     events: EventHandler,
     quit: bool,
 }
@@ -36,6 +40,7 @@ impl MusicPlayer {
         self.pull_current_song();
         self.pull_queue();
         self.pull_playlists();
+        self.events.send(AppEvent::QueuePane);
     }
 
     /// Handles the tick event of the terminal.
@@ -48,12 +53,20 @@ impl MusicPlayer {
         self.pull_current_song();
     }
 
-    pub fn queue(&self) -> &[Song] {
+    pub fn _queue(&self) -> &[Song] {
         &self.queue
     }
 
-    pub fn playlists(&self) -> &[Playlist] {
+    pub fn _playlists(&self) -> &[Playlist] {
         &self.playlists
+    }
+
+    pub fn pane(&self) -> &Pane {
+        &self.pane
+    }
+
+    pub fn _pane_mut(&mut self) -> &Pane {
+        &mut self.pane
     }
 
     pub fn status(&self) -> &Status {
@@ -73,11 +86,15 @@ impl MusicPlayer {
     }
 
     fn pull_queue(&mut self) {
-        self.queue = self.mpd.queue().unwrap_or_default()
+        self.queue = self.mpd.queue().unwrap_or_default();
     }
 
     fn pull_playlists(&mut self) {
         self.playlists = self.mpd.playlists().unwrap_or_default()
+    }
+
+    pub fn switch_pane(&mut self, pane: Pane) {
+        self.pane = pane;
     }
 
     /// Toggle between playing and pausing music.
@@ -157,6 +174,10 @@ impl MusicPlayer {
                 _ => {}
             },
             Event::App(app_event) => match app_event {
+                AppEvent::QueuePane => self.switch_pane(Pane::Queue(QueuePane::new(&self.queue))),
+                AppEvent::PlaylistsPane => {
+                    self.switch_pane(Pane::Playlists(PlaylistsPane::new(&self.playlists)))
+                }
                 AppEvent::TogglePlayback => self.toggle_playback(),
                 AppEvent::ToggleRepeat => self.toggle_repeat(),
                 AppEvent::ToggleShuffle => self.toggle_shuffle(),
@@ -172,12 +193,17 @@ impl MusicPlayer {
     /// Handles the key events and updates the state of [`MusicPlayer`].
     fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
         match key_event.code {
+            // panes
+            KeyCode::Char('1') => self.events.send(AppEvent::QueuePane),
+            KeyCode::Char('5') => self.events.send(AppEvent::PlaylistsPane),
+            // playback
             KeyCode::Char('p') => self.events.send(AppEvent::TogglePlayback),
             KeyCode::Char('r') => self.events.send(AppEvent::ToggleRepeat),
             KeyCode::Char('z') => self.events.send(AppEvent::ToggleShuffle),
             KeyCode::Char('s') => self.events.send(AppEvent::ToggleSingle),
             KeyCode::Char('c') => self.events.send(AppEvent::ToggleConsume),
             KeyCode::Char('x') => self.events.send(AppEvent::ToggleCrossfade),
+            // quit
             KeyCode::Char('q') => self.events.send(AppEvent::Quit),
             _ => {}
         }

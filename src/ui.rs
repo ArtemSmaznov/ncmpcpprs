@@ -9,7 +9,7 @@ use ratatui::{
 };
 
 use crate::{
-    panes::{playlists::PlaylistsPane, queue::QueuePane, Pane},
+    panes::{playlists::PlaylistsPane, queue::QueuePane, Pane, PlayerPane},
     player::MusicPlayer,
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
@@ -29,12 +29,7 @@ impl Widget for &MusicPlayer {
         let (elapsed, duration) = self.status().time.unwrap_or_default();
         let status = self.status();
         let current_song = self.current_song();
-
-        let queue = self.queue();
-        // let playlists = self.playlists();
-
-        let pane = QueuePane::new(queue);
-        // let pane = PlaylistsPane::new(playlists);
+        let pane = self.pane();
 
         PlayerHeader::new(&pane, status, current_song).render(header_area, buf);
         pane.render(body_area, buf);
@@ -49,7 +44,17 @@ impl<'a> Widget for &PlayerHeader<'a> {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let mut header = Block::new();
 
-        let tab = format!("[{}] {}", self.pane().key(), self.pane().name());
+        let pane_key = match self.pane() {
+            Pane::Queue(pane) => pane.key(),
+            Pane::Playlists(pane) => pane.key(),
+        };
+
+        let pane_name = match self.pane() {
+            Pane::Queue(pane) => pane.name().to_owned(),
+            Pane::Playlists(pane) => pane.name().to_owned(),
+        };
+
+        let tab = format!("[{}] {}", pane_key, pane_name);
         let volume = self.status().volume;
         let flags = self.flags();
         let state = match self.status().state {
@@ -153,6 +158,16 @@ impl Widget for &PlayerFooter {
 }
 
 // panes
+
+impl Widget for &Pane {
+    /// Renders the widget.
+    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        match self {
+            Pane::Queue(pane) => pane.render(area, buf),
+            Pane::Playlists(pane) => pane.render(area, buf),
+        }
+    }
+}
 
 impl Widget for &QueuePane {
     /// Renders the widget.

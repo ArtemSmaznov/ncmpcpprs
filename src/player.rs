@@ -1,5 +1,5 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
-use mpd::{Client, Song, Status};
+use mpd::{Client, Playlist, Song, Status};
 use ratatui::{DefaultTerminal, Frame};
 
 use crate::events::{AppEvent, Event, EventHandler};
@@ -15,6 +15,7 @@ pub(crate) struct MusicPlayer {
     status: Status,
     current_song: Option<Song>,
     queue: Vec<Song>,
+    playlists: Vec<Playlist>,
     events: EventHandler,
     quit: bool,
 }
@@ -34,6 +35,7 @@ impl MusicPlayer {
         self.pull_status();
         self.pull_current_song();
         self.pull_queue();
+        self.pull_playlists();
     }
 
     /// Handles the tick event of the terminal.
@@ -48,6 +50,10 @@ impl MusicPlayer {
 
     pub fn queue(&self) -> &[Song] {
         &self.queue
+    }
+
+    pub fn playlists(&self) -> &[Playlist] {
+        &self.playlists
     }
 
     pub fn status(&self) -> &Status {
@@ -68,6 +74,10 @@ impl MusicPlayer {
 
     fn pull_queue(&mut self) {
         self.queue = self.mpd.queue().unwrap_or_default()
+    }
+
+    fn pull_playlists(&mut self) {
+        self.playlists = self.mpd.playlists().unwrap_or_default()
     }
 
     /// Toggle between playing and pausing music.

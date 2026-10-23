@@ -1,5 +1,6 @@
 use ratatui::widgets::Widget;
 
+pub(crate) mod playlists;
 pub(crate) mod queue;
 
 pub(crate) trait Pane: Widget {

@@ -9,7 +9,7 @@ use ratatui::{
 };
 
 use crate::{
-    panes::{queue::QueuePane, Pane},
+    panes::{playlists::PlaylistsPane, queue::QueuePane, Pane},
     player::MusicPlayer,
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
@@ -29,10 +29,12 @@ impl Widget for &MusicPlayer {
         let (elapsed, duration) = self.status().time.unwrap_or_default();
         let status = self.status();
         let current_song = self.current_song();
+
         let queue = self.queue();
+        // let playlists = self.playlists();
 
         let pane = QueuePane::new(queue);
-        // let pane = SongInfo::_new(&current_song.unwrap());
+        // let pane = PlaylistsPane::new(playlists);
 
         PlayerHeader::new(&pane, status, current_song).render(header_area, buf);
         pane.render(body_area, buf);
@@ -227,6 +229,42 @@ impl Widget for &QueuePane {
         .column_spacing(2)
         .row_highlight_style(Style::new().bold().on_gray().reversed())
         .render(body_area, buf);
+    }
+}
+
+impl Widget for &PlaylistsPane {
+    /// Renders the widget.
+    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
+        let pane_layout = Layout::vertical([Constraint::Max(3), Constraint::Fill(1)]);
+        let [modeline_area, body_area] = pane_layout.areas(area);
+
+        // modeline
+
+        let count = self.playlists().len();
+
+        let mut line = Line::from(count.to_span().bold());
+        line.push_span(" playlists");
+
+        Modeline::from(line).render(modeline_area, buf);
+
+        // main body
+
+        let header = Row::new(["Playlists"]).bottom_margin(1);
+
+        let mut rows = Vec::new();
+        self.playlists()
+            .to_owned()
+            .into_iter()
+            .for_each(|playlist| {
+                let playlist = Cell::new(playlist.name).yellow();
+                rows.push(Row::new([playlist]));
+            });
+
+        Table::new(rows, [Constraint::Fill(1)])
+            .header(header.bold().yellow())
+            .column_spacing(2)
+            .row_highlight_style(Style::new().bold().on_gray().reversed())
+            .render(body_area, buf);
     }
 }
 

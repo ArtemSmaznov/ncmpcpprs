@@ -2,7 +2,7 @@ use mpd::Playlist;
 
 use super::Pane;
 
-/// Player info separator with playlists info.
+/// Playlists editor
 #[derive(Debug, Default)]
 pub(crate) struct PlaylistsPane {
     key: char,

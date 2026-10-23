@@ -2,7 +2,7 @@ use mpd::Song;
 
 use super::Pane;
 
-/// Player info separator with queue info.
+/// Current playing queue.
 #[derive(Debug, Default)]
 pub(crate) struct QueuePane {
     key: char,

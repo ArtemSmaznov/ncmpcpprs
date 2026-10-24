@@ -4,7 +4,7 @@ use ratatui::{DefaultTerminal, Frame};
 
 use crate::{
     events::{AppEvent, Event, EventHandler},
-    panes::{playlists::PlaylistsPane, queue::QueuePane, Tab},
+    panes::{playlists::PlaylistsPane, queue::QueuePane},
 };
 
 const DEFAULT_HOST: &str = "localhost";
@@ -22,6 +22,18 @@ pub(crate) struct App {
     playlists: Vec<Playlist>,
     events: EventHandler,
     quit: bool,
+}
+
+#[derive(Debug)]
+pub(crate) enum Tab {
+    Queue(QueuePane),
+    Playlists(PlaylistsPane),
+}
+
+impl Default for Tab {
+    fn default() -> Self {
+        Self::Queue(Default::default())
+    }
 }
 
 impl App {

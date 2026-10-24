@@ -1,5 +1,3 @@
-use playlists::PlaylistsPane;
-use queue::QueuePane;
 use ratatui::widgets::Widget;
 
 pub(crate) mod playlists;
@@ -12,17 +10,5 @@ pub(crate) trait PlayerPane: Widget {
 
     fn name(&self) -> &str {
         "Pane"
-    }
-}
-
-#[derive(Debug)]
-pub(crate) enum Tab {
-    Queue(QueuePane),
-    Playlists(PlaylistsPane),
-}
-
-impl Default for Tab {
-    fn default() -> Self {
-        Self::Queue(Default::default())
     }
 }

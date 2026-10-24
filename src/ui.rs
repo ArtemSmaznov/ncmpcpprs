@@ -9,8 +9,8 @@ use ratatui::{
 };
 
 use crate::{
-    app::App,
-    panes::{playlists::PlaylistsPane, queue::QueuePane, PlayerPane, Tab},
+    app::{App, Tab},
+    panes::{playlists::PlaylistsPane, queue::QueuePane, PlayerPane},
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
         footer::PlayerFooter, header::PlayerHeader, modeline::Modeline, song_info::SongInfo,

@@ -1,6 +1,6 @@
 use mpd::{Song, Status};
 
-use crate::panes::Tab;
+use crate::app::Tab;
 
 /// Player header with song and playback info.
 #[derive(Debug)]

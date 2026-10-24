@@ -31,7 +31,7 @@ impl Widget for &App {
         let current_song = self.current_song();
         let tab = self.tab();
 
-        PlayerHeader::new(&tab, status, current_song).render(header_area, buf);
+        PlayerHeader::new(tab, status, current_song).render(header_area, buf);
         tab.render(body_area, buf);
         PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }

@@ -9,8 +9,8 @@ use ratatui::{
 };
 
 use crate::{
+    app::App,
     panes::{playlists::PlaylistsPane, queue::QueuePane, Pane, PlayerPane},
-    player::MusicPlayer,
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
         footer::PlayerFooter, header::PlayerHeader, modeline::Modeline, song_info::SongInfo,
@@ -19,7 +19,7 @@ use crate::{
 
 // application as a whole
 
-impl Widget for &MusicPlayer {
+impl Widget for &App {
     /// Renders the user interface widgets.
     fn render(self, area: Rect, buf: &mut Buffer) {
         let pane_layout =

@@ -13,7 +13,7 @@ const DEFAULT_CROSSFADE_SEC: i64 = 5;
 
 /// Application.
 #[derive(Debug, Default)]
-pub(crate) struct MusicPlayer {
+pub(crate) struct App {
     mpd: Client,
     status: Status,
     current_song: Option<Song>,
@@ -24,7 +24,7 @@ pub(crate) struct MusicPlayer {
     quit: bool,
 }
 
-impl MusicPlayer {
+impl App {
     /// Constructs a new instance of [`MusicPlayer`].
     pub fn new() -> Self {
         Self::default()
@@ -150,7 +150,7 @@ impl MusicPlayer {
     }
 }
 
-impl MusicPlayer {
+impl App {
     /// Run the application's main loop.
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> color_eyre::Result<()> {
         self.connect();

@@ -4,7 +4,7 @@ use ratatui::{DefaultTerminal, Frame};
 
 use crate::{
     events::{AppEvent, Event, EventHandler},
-    panes::{playlists::PlaylistsPane, queue::QueuePane},
+    tabs::{playlists::PlaylistsTab, queue::QueueTab},
 };
 
 const DEFAULT_HOST: &str = "localhost";
@@ -26,8 +26,8 @@ pub(crate) struct App {
 
 #[derive(Debug)]
 pub(crate) enum Tab {
-    Queue(QueuePane),
-    Playlists(PlaylistsPane),
+    Queue(QueueTab),
+    Playlists(PlaylistsTab),
 }
 
 impl Default for Tab {
@@ -52,7 +52,7 @@ impl App {
         self.pull_current_song();
         self.pull_queue();
         self.pull_playlists();
-        self.events.send(AppEvent::QueuePane);
+        self.events.send(AppEvent::QueueTab);
     }
 
     /// Handles the tick event of the terminal.
@@ -73,11 +73,11 @@ impl App {
         &self.playlists
     }
 
-    pub fn pane(&self) -> &Tab {
+    pub fn tab(&self) -> &Tab {
         &self.tab
     }
 
-    pub fn _pane_mut(&mut self) -> &Tab {
+    pub fn _tab_mut(&mut self) -> &Tab {
         &mut self.tab
     }
 
@@ -105,8 +105,8 @@ impl App {
         self.playlists = self.mpd.playlists().unwrap_or_default()
     }
 
-    pub fn switch_pane(&mut self, pane: Tab) {
-        self.tab = pane;
+    pub fn switch_tab(&mut self, tab: Tab) {
+        self.tab = tab;
     }
 
     /// Toggle between playing and pausing music.
@@ -186,9 +186,9 @@ impl App {
                 _ => {}
             },
             Event::App(app_event) => match app_event {
-                AppEvent::QueuePane => self.switch_pane(Tab::Queue(QueuePane::new(&self.queue))),
-                AppEvent::PlaylistsPane => {
-                    self.switch_pane(Tab::Playlists(PlaylistsPane::new(&self.playlists)))
+                AppEvent::QueueTab => self.switch_tab(Tab::Queue(QueueTab::new(&self.queue))),
+                AppEvent::PlaylistsTab => {
+                    self.switch_tab(Tab::Playlists(PlaylistsTab::new(&self.playlists)))
                 }
                 AppEvent::TogglePlayback => self.toggle_playback(),
                 AppEvent::ToggleRepeat => self.toggle_repeat(),
@@ -205,9 +205,9 @@ impl App {
     /// Handles the key events and updates the state of [`MusicPlayer`].
     fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
         match key_event.code {
-            // panes
-            KeyCode::Char('1') => self.events.send(AppEvent::QueuePane),
-            KeyCode::Char('5') => self.events.send(AppEvent::PlaylistsPane),
+            // tabs
+            KeyCode::Char('1') => self.events.send(AppEvent::QueueTab),
+            KeyCode::Char('5') => self.events.send(AppEvent::PlaylistsTab),
             // playback
             KeyCode::Char('p') => self.events.send(AppEvent::TogglePlayback),
             KeyCode::Char('r') => self.events.send(AppEvent::ToggleRepeat),

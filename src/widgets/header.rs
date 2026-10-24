@@ -5,23 +5,23 @@ use crate::app::Tab;
 /// Player header with song and playback info.
 #[derive(Debug)]
 pub(crate) struct PlayerHeader<'a> {
-    pane: &'a Tab,
+    tab: &'a Tab,
     status: Status,
     current_song: Option<Song>,
 }
 
 impl<'a> PlayerHeader<'a> {
     /// Constructs a new instance of [`PlayerHeader`].
-    pub fn new(pane: &'a Tab, status: &Status, current_song: Option<&Song>) -> Self {
+    pub fn new(tab: &'a Tab, status: &Status, current_song: Option<&Song>) -> Self {
         Self {
-            pane,
+            tab,
             status: status.to_owned(),
             current_song: current_song.cloned(),
         }
     }
 
-    pub fn pane(&self) -> &Tab {
-        self.pane
+    pub fn tab(&self) -> &Tab {
+        self.tab
     }
 
     pub fn status(&self) -> &Status {

@@ -1,17 +1,17 @@
 use mpd::Song;
 
-use super::PlayerPane;
+use super::PlayerTab;
 
 /// Current playing queue.
 #[derive(Debug, Default)]
-pub(crate) struct QueuePane {
+pub(crate) struct QueueTab {
     key: char,
     name: String,
     queue: Vec<Song>,
 }
 
-impl QueuePane {
-    /// Constructs a new instance of [`QueuePane`].
+impl QueueTab {
+    /// Constructs a new instance of [`QueueTab`].
     pub fn new(queue: &[Song]) -> Self {
         Self {
             key: '1',
@@ -25,7 +25,7 @@ impl QueuePane {
     }
 }
 
-impl PlayerPane for &QueuePane {
+impl PlayerTab for &QueueTab {
     fn key(&self) -> char {
         self.key
     }

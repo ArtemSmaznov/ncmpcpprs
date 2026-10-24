@@ -1,6 +1,6 @@
 use ratatui::text::Line;
 
-/// A padded [`Line`] acting as a modeline for player [`Pane`]s.
+/// A padded [`Line`] acting as a modeline for player [`Tabs`]s.
 #[derive(Debug, Default)]
 pub(crate) struct Modeline<'a> {
     line: Line<'a>,

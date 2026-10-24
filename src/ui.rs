@@ -10,7 +10,7 @@ use ratatui::{
 
 use crate::{
     app::{App, Tab},
-    panes::{playlists::PlaylistsPane, queue::QueuePane, PlayerPane},
+    tabs::{playlists::PlaylistsTab, queue::QueueTab, PlayerTab},
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
         footer::PlayerFooter, header::PlayerHeader, modeline::Modeline, song_info::SongInfo,
@@ -22,17 +22,17 @@ use crate::{
 impl Widget for &App {
     /// Renders the user interface widgets.
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let pane_layout =
+        let layout =
             Layout::vertical([Constraint::Max(2), Constraint::Fill(1), Constraint::Max(2)]);
 
-        let [header_area, body_area, footer_area] = pane_layout.areas(area);
+        let [header_area, body_area, footer_area] = layout.areas(area);
         let (elapsed, duration) = self.status().time.unwrap_or_default();
         let status = self.status();
         let current_song = self.current_song();
-        let pane = self.pane();
+        let tab = self.tab();
 
-        PlayerHeader::new(&pane, status, current_song).render(header_area, buf);
-        pane.render(body_area, buf);
+        PlayerHeader::new(&tab, status, current_song).render(header_area, buf);
+        tab.render(body_area, buf);
         PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }
 }
@@ -44,17 +44,17 @@ impl<'a> Widget for &PlayerHeader<'a> {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let mut header = Block::new();
 
-        let pane_key = match self.pane() {
-            Tab::Queue(pane) => pane.key(),
-            Tab::Playlists(pane) => pane.key(),
+        let tab_key = match self.tab() {
+            Tab::Queue(tab) => tab.key(),
+            Tab::Playlists(tab) => tab.key(),
         };
 
-        let pane_name = match self.pane() {
-            Tab::Queue(pane) => pane.name().to_owned(),
-            Tab::Playlists(pane) => pane.name().to_owned(),
+        let tab_name = match self.tab() {
+            Tab::Queue(tab) => tab.name().to_owned(),
+            Tab::Playlists(tab) => tab.name().to_owned(),
         };
 
-        let tab = format!("[{}] {}", pane_key, pane_name);
+        let tab = format!("[{}] {}", tab_key, tab_name);
         let volume = self.status().volume;
         let flags = self.flags();
         let state = match self.status().state {
@@ -157,23 +157,23 @@ impl Widget for &PlayerFooter {
     }
 }
 
-// panes
+// tabs
 
 impl Widget for &Tab {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         match self {
-            Tab::Queue(pane) => pane.render(area, buf),
-            Tab::Playlists(pane) => pane.render(area, buf),
+            Tab::Queue(tab) => tab.render(area, buf),
+            Tab::Playlists(tab) => tab.render(area, buf),
         }
     }
 }
 
-impl Widget for &QueuePane {
+impl Widget for &QueueTab {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
-        let pane_layout = Layout::vertical([Constraint::Max(3), Constraint::Fill(1)]);
-        let [modeline_area, body_area] = pane_layout.areas(area);
+        let layout = Layout::vertical([Constraint::Max(3), Constraint::Fill(1)]);
+        let [modeline_area, body_area] = layout.areas(area);
 
         // modeline
 
@@ -247,11 +247,11 @@ impl Widget for &QueuePane {
     }
 }
 
-impl Widget for &PlaylistsPane {
+impl Widget for &PlaylistsTab {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
-        let pane_layout = Layout::vertical([Constraint::Max(3), Constraint::Fill(1)]);
-        let [modeline_area, body_area] = pane_layout.areas(area);
+        let layout = Layout::vertical([Constraint::Max(3), Constraint::Fill(1)]);
+        let [modeline_area, body_area] = layout.areas(area);
 
         // modeline
 

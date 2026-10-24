@@ -2,7 +2,7 @@ use app::App;
 
 mod app;
 mod events;
-mod panes;
+mod tabs;
 mod time_formats;
 mod ui;
 mod widgets;

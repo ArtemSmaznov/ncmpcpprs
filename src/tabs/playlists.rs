@@ -1,17 +1,17 @@
 use mpd::Playlist;
 
-use super::PlayerPane;
+use super::PlayerTab;
 
 /// Playlists editor
 #[derive(Debug, Default)]
-pub(crate) struct PlaylistsPane {
+pub(crate) struct PlaylistsTab {
     key: char,
     name: String,
     playlists: Vec<Playlist>,
 }
 
-impl PlaylistsPane {
-    /// Constructs a new instance of [`PlaylistsPane`].
+impl PlaylistsTab {
+    /// Constructs a new instance of [`PlaylistsTab`].
     pub fn new(playlists: &[Playlist]) -> Self {
         Self {
             key: '5',
@@ -25,7 +25,7 @@ impl PlaylistsPane {
     }
 }
 
-impl PlayerPane for &PlaylistsPane {
+impl PlayerTab for &PlaylistsTab {
     fn key(&self) -> char {
         self.key
     }

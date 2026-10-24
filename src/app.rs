@@ -4,7 +4,7 @@ use ratatui::{DefaultTerminal, Frame};
 
 use crate::{
     events::{AppEvent, Event, EventHandler},
-    panes::{playlists::PlaylistsPane, queue::QueuePane, Pane},
+    panes::{playlists::PlaylistsPane, queue::QueuePane, Tab},
 };
 
 const DEFAULT_HOST: &str = "localhost";
@@ -14,12 +14,12 @@ const DEFAULT_CROSSFADE_SEC: i64 = 5;
 /// Application.
 #[derive(Debug, Default)]
 pub(crate) struct App {
+    tab: Tab,
     mpd: Client,
     status: Status,
     current_song: Option<Song>,
     queue: Vec<Song>,
     playlists: Vec<Playlist>,
-    pane: Pane,
     events: EventHandler,
     quit: bool,
 }
@@ -61,12 +61,12 @@ impl App {
         &self.playlists
     }
 
-    pub fn pane(&self) -> &Pane {
-        &self.pane
+    pub fn pane(&self) -> &Tab {
+        &self.tab
     }
 
-    pub fn _pane_mut(&mut self) -> &Pane {
-        &mut self.pane
+    pub fn _pane_mut(&mut self) -> &Tab {
+        &mut self.tab
     }
 
     pub fn status(&self) -> &Status {
@@ -93,8 +93,8 @@ impl App {
         self.playlists = self.mpd.playlists().unwrap_or_default()
     }
 
-    pub fn switch_pane(&mut self, pane: Pane) {
-        self.pane = pane;
+    pub fn switch_pane(&mut self, pane: Tab) {
+        self.tab = pane;
     }
 
     /// Toggle between playing and pausing music.
@@ -174,9 +174,9 @@ impl App {
                 _ => {}
             },
             Event::App(app_event) => match app_event {
-                AppEvent::QueuePane => self.switch_pane(Pane::Queue(QueuePane::new(&self.queue))),
+                AppEvent::QueuePane => self.switch_pane(Tab::Queue(QueuePane::new(&self.queue))),
                 AppEvent::PlaylistsPane => {
-                    self.switch_pane(Pane::Playlists(PlaylistsPane::new(&self.playlists)))
+                    self.switch_pane(Tab::Playlists(PlaylistsPane::new(&self.playlists)))
                 }
                 AppEvent::TogglePlayback => self.toggle_playback(),
                 AppEvent::ToggleRepeat => self.toggle_repeat(),

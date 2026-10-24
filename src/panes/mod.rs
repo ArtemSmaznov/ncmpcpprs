@@ -16,12 +16,12 @@ pub(crate) trait PlayerPane: Widget {
 }
 
 #[derive(Debug)]
-pub(crate) enum Pane {
+pub(crate) enum Tab {
     Queue(QueuePane),
     Playlists(PlaylistsPane),
 }
 
-impl Default for Pane {
+impl Default for Tab {
     fn default() -> Self {
         Self::Queue(Default::default())
     }

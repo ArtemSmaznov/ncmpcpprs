@@ -10,7 +10,7 @@ use ratatui::{
 
 use crate::{
     app::App,
-    panes::{playlists::PlaylistsPane, queue::QueuePane, Pane, PlayerPane},
+    panes::{playlists::PlaylistsPane, queue::QueuePane, PlayerPane, Tab},
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
         footer::PlayerFooter, header::PlayerHeader, modeline::Modeline, song_info::SongInfo,
@@ -45,13 +45,13 @@ impl<'a> Widget for &PlayerHeader<'a> {
         let mut header = Block::new();
 
         let pane_key = match self.pane() {
-            Pane::Queue(pane) => pane.key(),
-            Pane::Playlists(pane) => pane.key(),
+            Tab::Queue(pane) => pane.key(),
+            Tab::Playlists(pane) => pane.key(),
         };
 
         let pane_name = match self.pane() {
-            Pane::Queue(pane) => pane.name().to_owned(),
-            Pane::Playlists(pane) => pane.name().to_owned(),
+            Tab::Queue(pane) => pane.name().to_owned(),
+            Tab::Playlists(pane) => pane.name().to_owned(),
         };
 
         let tab = format!("[{}] {}", pane_key, pane_name);
@@ -159,12 +159,12 @@ impl Widget for &PlayerFooter {
 
 // panes
 
-impl Widget for &Pane {
+impl Widget for &Tab {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         match self {
-            Pane::Queue(pane) => pane.render(area, buf),
-            Pane::Playlists(pane) => pane.render(area, buf),
+            Tab::Queue(pane) => pane.render(area, buf),
+            Tab::Playlists(pane) => pane.render(area, buf),
         }
     }
 }

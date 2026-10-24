@@ -167,7 +167,7 @@ impl App {
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> color_eyre::Result<()> {
         self.connect();
         while !self.quit {
-            terminal.draw(|frame| self.draw(frame))?;
+            terminal.draw(|frame| self.render(frame))?;
             self.handle_events()?;
         }
         Ok(())
@@ -222,7 +222,8 @@ impl App {
         Ok(())
     }
 
-    fn draw(&self, frame: &mut Frame) {
+    /// Render a single frame of the app.
+    fn render(&self, frame: &mut Frame) {
         frame.render_widget(self, frame.area());
     }
 }

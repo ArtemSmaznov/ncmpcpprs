@@ -5,7 +5,9 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Style, Stylize},
     text::{Line, Span, ToSpan},
-    widgets::{Block, Borders, Cell, Gauge, Paragraph, Row, Table, Widget},
+    widgets::{
+        Block, Borders, Cell, Gauge, Paragraph, Row, StatefulWidget, Table, TableState, Widget,
+    },
 };
 
 use crate::{
@@ -198,8 +200,15 @@ impl Widget for &QueueTab {
         // main body
 
         let header = Row::new(["Artist", "Track", "Title", "Album", "Time"]).bottom_margin(1);
-
         let mut rows = Vec::new();
+        let widths = [
+            Constraint::Fill(1),
+            Constraint::Max(5),
+            Constraint::Fill(3),
+            Constraint::Fill(1),
+            Constraint::Max(7),
+        ];
+
         self.queue().to_owned().into_iter().for_each(|song| {
             let artist = Cell::new(song.artist.unwrap_or_default()).yellow();
             let track = Cell::from(
@@ -230,20 +239,24 @@ impl Widget for &QueueTab {
             rows.push(Row::new([artist, track, title, album, duration]));
         });
 
-        Table::new(
-            rows,
-            [
-                Constraint::Fill(1),
-                Constraint::Max(5),
-                Constraint::Fill(3),
-                Constraint::Fill(1),
-                Constraint::Max(7),
-            ],
-        )
-        .header(header.bold().yellow())
-        .column_spacing(2)
-        .row_highlight_style(Style::new().bold().on_gray().reversed())
-        .render(body_area, buf);
+        let current = match self.current() {
+            Some(song) => match song.place {
+                Some(place) => Some(place.pos as usize),
+                None => None,
+            },
+            None => None,
+        };
+
+        let mut state = TableState::default().with_selected(current);
+        StatefulWidget::render(
+            Table::new(rows, widths)
+                .header(header.bold().yellow())
+                .column_spacing(2)
+                .row_highlight_style(Style::new().bold().reversed()),
+            body_area,
+            buf,
+            &mut state,
+        );
     }
 }
 
@@ -265,8 +278,9 @@ impl Widget for &PlaylistsTab {
         // main body
 
         let header = Row::new(["Playlists"]).bottom_margin(1);
-
         let mut rows = Vec::new();
+        let widths = [Constraint::Fill(1)];
+
         self.playlists()
             .to_owned()
             .into_iter()
@@ -275,11 +289,16 @@ impl Widget for &PlaylistsTab {
                 rows.push(Row::new([playlist]));
             });
 
-        Table::new(rows, [Constraint::Fill(1)])
-            .header(header.bold().yellow())
-            .column_spacing(2)
-            .row_highlight_style(Style::new().bold().on_gray().reversed())
-            .render(body_area, buf);
+        let mut state = TableState::default().with_selected(Some(2));
+        StatefulWidget::render(
+            Table::new(rows, widths)
+                .header(header.bold().yellow())
+                .column_spacing(2)
+                .row_highlight_style(Style::new().reversed()),
+            body_area,
+            buf,
+            &mut state,
+        );
     }
 }
 
@@ -297,10 +316,13 @@ impl Widget for &SongInfo {
             rows.push(Row::new([key.bold().magenta(), value.yellow()]));
         });
 
-        Table::new(rows, [Constraint::Max(30), Constraint::Fill(1)])
-            .header(Row::new(["Tags"]).bottom_margin(1).bold().yellow())
-            .column_spacing(2)
-            .row_highlight_style(Style::new().bold().on_gray().reversed())
-            .render(area, buf);
+        Widget::render(
+            Table::new(rows, [Constraint::Max(30), Constraint::Fill(1)])
+                .header(Row::new(["Tags"]).bottom_margin(1).bold().yellow())
+                .column_spacing(2)
+                .row_highlight_style(Style::new().bold().on_gray().reversed()),
+            area,
+            buf,
+        );
     }
 }

@@ -186,7 +186,9 @@ impl App {
                 _ => {}
             },
             Event::App(app_event) => match app_event {
-                AppEvent::QueueTab => self.switch_tab(Tab::Queue(QueueTab::new(&self.queue))),
+                AppEvent::QueueTab => {
+                    self.switch_tab(Tab::Queue(QueueTab::new(self.current_song(), &self.queue)))
+                }
                 AppEvent::PlaylistsTab => {
                     self.switch_tab(Tab::Playlists(PlaylistsTab::new(&self.playlists)))
                 }

@@ -1,11 +1,11 @@
 use player::MusicPlayer;
 
-pub(crate) mod events;
-pub(crate) mod panes;
-pub(crate) mod player;
-pub(crate) mod time_formats;
-pub(crate) mod ui;
-pub(crate) mod widgets;
+mod events;
+mod panes;
+mod player;
+mod time_formats;
+mod ui;
+mod widgets;
 
 fn main() -> color_eyre::Result<()> {
     color_eyre::install()?;

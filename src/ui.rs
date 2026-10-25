@@ -50,12 +50,7 @@ impl<'a> Widget for &PlayerHeader<'a> {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let mut header = Block::new();
 
-        let (tab_key, tab_name) = match self.tab() {
-            Tab::Queue => ("1", "Queue"),
-            Tab::Playlists => ("5", "Playlists"),
-        };
-
-        let tab = format!("[{}] {}", tab_key, tab_name);
+        let tab = self.tab();
         let volume = self.status().volume;
         let flags = self.flags();
         let state = match self.status().state {
@@ -69,7 +64,7 @@ impl<'a> Widget for &PlayerHeader<'a> {
             mpd::State::Stop => Style::new().blue(),
         };
 
-        header = header.title_top(Line::from(tab).left_aligned());
+        header = header.title_top(Line::from(tab.to_span()).left_aligned());
         header = header.title_bottom(
             Line::from_iter([
                 Span::from("["),

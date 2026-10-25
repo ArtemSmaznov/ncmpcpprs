@@ -1,3 +1,5 @@
+use std::fmt::{self, Display};
+
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Playlist, Song, Status};
 use ratatui::{DefaultTerminal, Frame};
@@ -21,11 +23,21 @@ pub(crate) struct App {
     quit: bool,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) enum Tab {
     #[default]
     Queue,
     Playlists,
+}
+
+impl Display for Tab {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (key, name) = match self {
+            Tab::Queue => ("1", "Queue"),
+            Tab::Playlists => ("5", "Playlists"),
+        };
+        write!(f, "[{key}] {name}")
+    }
 }
 
 impl App {

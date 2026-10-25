@@ -32,12 +32,8 @@ impl Widget for &App {
 
         PlayerHeader::new(self.tab(), status, current_song).render(header_area, buf);
         match self.tab() {
-            Tab::Queue => {
-                QueueTab::new(self.current_song(), self.queue()).render(body_area, buf);
-            }
-            Tab::Playlists => {
-                PlaylistsTab::new(self.playlists()).render(body_area, buf);
-            }
+            Tab::Queue => self.queue_tab().render(body_area, buf),
+            Tab::Playlists => self.playlists_tab().render(body_area, buf),
         }
         PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }
@@ -194,7 +190,7 @@ impl Widget for &QueueTab {
         ];
 
         self.queue().to_owned().into_iter().for_each(|song| {
-            let currently_playing = Some(&song) == self.current();
+            let currently_playing = Some(&song) == self.current_song();
 
             let artist = Cell::new(song.artist.unwrap_or_default()).yellow();
             let track = Cell::from(

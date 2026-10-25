@@ -10,7 +10,7 @@ pub(crate) struct PlaylistsTab {
 
 impl PlaylistsTab {
     /// Constructs a new instance of [`PlaylistsTab`].
-    pub fn new(playlists: &[Playlist]) -> Self {
+    pub fn _new(playlists: &[Playlist]) -> Self {
         Self {
             playlists: playlists.into(),
             state: Default::default(),
@@ -23,5 +23,27 @@ impl PlaylistsTab {
 
     pub fn state(&self) -> ListState {
         self.state
+    }
+
+    /// Select previous track in the queue.
+    pub fn prev(&mut self) {
+        let position = match self.state.selected() {
+            Some(position) => position.saturating_sub(1),
+            None => 0,
+        };
+        self.state.select(Some(position))
+    }
+
+    /// Select next track in the queue.
+    pub fn next(&mut self) {
+        let position = match self.state.selected() {
+            Some(position) => position.saturating_add(1),
+            None => 0,
+        };
+        self.state.select(Some(position))
+    }
+
+    pub fn set_playlists(&mut self, playlists: &[Playlist]) {
+        self.playlists = playlists.into();
     }
 }

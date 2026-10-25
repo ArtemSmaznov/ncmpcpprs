@@ -4,7 +4,10 @@ use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Playlist, Song, Status};
 use ratatui::{DefaultTerminal, Frame};
 
-use crate::events::{AppEvent, Event, EventHandler};
+use crate::{
+    events::{AppEvent, Event, EventHandler},
+    tabs::{playlists::PlaylistsTab, queue::QueueTab},
+};
 
 const DEFAULT_HOST: &str = "localhost";
 const DEFAULT_PORT: &str = "6600";
@@ -13,12 +16,14 @@ const DEFAULT_CROSSFADE_SEC: i64 = 5;
 /// Application.
 #[derive(Debug, Default)]
 pub(crate) struct App {
-    tab: Tab,
     mpd: Client,
     status: Status,
     current_song: Option<Song>,
     queue: Vec<Song>,
     playlists: Vec<Playlist>,
+    tab: Tab,
+    queue_tab: QueueTab,
+    playlists_tab: PlaylistsTab,
     events: EventHandler,
     quit: bool,
 }
@@ -41,7 +46,7 @@ impl Display for Tab {
 }
 
 impl App {
-    /// Constructs a new instance of [`MusicPlayer`].
+    /// Constructs a new instance of [`App`].
     pub fn new() -> Self {
         Self::default()
     }
@@ -69,11 +74,11 @@ impl App {
         self.pull_current_song();
     }
 
-    pub fn queue(&self) -> &[Song] {
+    pub fn _queue(&self) -> &[Song] {
         &self.queue
     }
 
-    pub fn playlists(&self) -> &[Playlist] {
+    pub fn _playlists(&self) -> &[Playlist] {
         &self.playlists
     }
 
@@ -95,14 +100,52 @@ impl App {
 
     fn pull_current_song(&mut self) {
         self.current_song = self.mpd.currentsong().unwrap_or(None);
+        self.queue_tab.set_current(self.current_song.as_ref());
     }
 
     fn pull_queue(&mut self) {
         self.queue = self.mpd.queue().unwrap_or_default();
+        self.queue_tab.set_queue(self.queue.as_ref());
     }
 
     fn pull_playlists(&mut self) {
-        self.playlists = self.mpd.playlists().unwrap_or_default()
+        self.playlists = self.mpd.playlists().unwrap_or_default();
+        self.playlists_tab.set_playlists(self.playlists.as_ref());
+    }
+
+    fn prev(&mut self) {
+        match self.tab {
+            Tab::Queue => self.queue_tab.prev(),
+            Tab::Playlists => self.playlists_tab.prev(),
+        }
+    }
+
+    fn next(&mut self) {
+        match self.tab {
+            Tab::Queue => self.queue_tab.next(),
+            Tab::Playlists => self.playlists_tab.next(),
+        }
+    }
+
+    fn first(&mut self) {
+        match self.tab {
+            Tab::Queue => self.queue_tab.first(),
+            Tab::Playlists => {}
+        }
+    }
+
+    fn last(&mut self) {
+        match self.tab {
+            Tab::Queue => self.queue_tab.last(),
+            Tab::Playlists => {}
+        }
+    }
+
+    fn jump_to_current(&mut self) {
+        match self.tab {
+            Tab::Queue => self.queue_tab.jump_to_current(),
+            Tab::Playlists => {}
+        }
     }
 
     pub fn switch_tab(&mut self, tab: Tab) {
@@ -160,6 +203,22 @@ impl App {
     fn quit(&mut self) {
         self.quit = true;
     }
+
+    pub fn queue_tab(&self) -> &QueueTab {
+        &self.queue_tab
+    }
+
+    // pub fn queue_tab_mut(&mut self) -> &mut QueueTab {
+    //     &mut self.queue_tab
+    // }
+
+    pub fn playlists_tab(&self) -> &PlaylistsTab {
+        &self.playlists_tab
+    }
+
+    // pub fn playlists_tab_mut(&mut self) -> &mut PlaylistsTab {
+    //     &mut self.playlists_tab
+    // }
 }
 
 impl App {
@@ -203,6 +262,14 @@ impl App {
     /// Handles the key events and updates the state of [`MusicPlayer`].
     fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
         match key_event.code {
+            // quit
+            KeyCode::Char('q') => self.events.send(AppEvent::Quit),
+            // navigation
+            KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
+            KeyCode::Char('j') | KeyCode::Down => self.next(),
+            KeyCode::Char('k') | KeyCode::Up => self.prev(),
+            KeyCode::Char('g') | KeyCode::Home => self.first(),
+            KeyCode::Char('G') | KeyCode::End => self.last(),
             // tabs
             KeyCode::Char('1') => self.events.send(AppEvent::QueueTab),
             KeyCode::Char('5') => self.events.send(AppEvent::PlaylistsTab),
@@ -213,8 +280,6 @@ impl App {
             KeyCode::Char('s') => self.events.send(AppEvent::ToggleSingle),
             KeyCode::Char('c') => self.events.send(AppEvent::ToggleConsume),
             KeyCode::Char('x') => self.events.send(AppEvent::ToggleCrossfade),
-            // quit
-            KeyCode::Char('q') => self.events.send(AppEvent::Quit),
             _ => {}
         }
         Ok(())

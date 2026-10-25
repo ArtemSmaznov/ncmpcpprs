@@ -52,16 +52,9 @@ impl<'a> Widget for &PlayerHeader<'a> {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let mut header = Block::new();
 
-        // FIXME already defines in the corresponding Tab struct
-        let tab_key = match self.tab() {
-            Tab::Queue => "1",
-            Tab::Playlists => "5",
-        };
-
-        // FIXME already defines in the corresponding Tab struct
-        let tab_name = match self.tab() {
-            Tab::Queue => "Queue",
-            Tab::Playlists => "Playlists",
+        let (tab_key, tab_name) = match self.tab() {
+            Tab::Queue => ("1", "Queue"),
+            Tab::Playlists => ("5", "Playlists"),
         };
 
         let tab = format!("[{}] {}", tab_key, tab_name);

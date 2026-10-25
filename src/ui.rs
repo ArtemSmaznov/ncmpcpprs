@@ -4,9 +4,10 @@ use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Layout, Rect},
     style::{Style, Stylize},
-    text::{Line, Span, ToSpan},
+    text::{Line, Span, Text, ToSpan},
     widgets::{
-        Block, Borders, Cell, Gauge, Paragraph, Row, StatefulWidget, Table, TableState, Widget,
+        Block, Borders, Cell, Gauge, List, ListState, Paragraph, Row, StatefulWidget, Table,
+        TableState, Widget,
     },
 };
 
@@ -265,24 +266,17 @@ impl Widget for &PlaylistsTab {
 
         // main body
 
-        let header = Row::new(["Playlists"]).bottom_margin(1);
-        let mut rows = Vec::new();
-        let widths = [Constraint::Fill(1)];
+        let mut state = ListState::default().with_selected(Some(2));
 
-        self.playlists()
-            .to_owned()
-            .into_iter()
-            .for_each(|playlist| {
-                let playlist = Cell::new(playlist.name).yellow();
-                rows.push(Row::new([playlist]));
-            });
-
-        let mut state = TableState::default().with_selected(Some(2));
         StatefulWidget::render(
-            Table::new(rows, widths)
-                .header(header.bold().yellow())
-                .column_spacing(2)
-                .row_highlight_style(Style::new().reversed()),
+            List::new(
+                self.playlists()
+                    .to_owned()
+                    .into_iter()
+                    .map(|playlist| Text::from(playlist.name).yellow())
+                    .collect::<Vec<_>>(),
+            )
+            .highlight_style(Style::new().reversed()),
             body_area,
             buf,
             &mut state,

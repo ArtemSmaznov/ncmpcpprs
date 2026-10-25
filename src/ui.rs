@@ -12,7 +12,7 @@ use ratatui::{
 
 use crate::{
     app::{App, Tab},
-    tabs::{playlists::PlaylistsTab, queue::QueueTab, PlayerTab},
+    tabs::{playlists::PlaylistsTab, queue::QueueTab},
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
         footer::PlayerFooter, header::PlayerHeader, modeline::Modeline, song_info::SongInfo,
@@ -31,10 +31,16 @@ impl Widget for &App {
         let (elapsed, duration) = self.status().time.unwrap_or_default();
         let status = self.status();
         let current_song = self.current_song();
-        let tab = self.tab();
 
-        PlayerHeader::new(tab, status, current_song).render(header_area, buf);
-        tab.render(body_area, buf);
+        PlayerHeader::new(self.tab(), status, current_song).render(header_area, buf);
+        match self.tab() {
+            Tab::Queue => {
+                QueueTab::new(self.current_song(), self.queue()).render(body_area, buf);
+            }
+            Tab::Playlists => {
+                PlaylistsTab::new(self.playlists()).render(body_area, buf);
+            }
+        }
         PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
     }
 }
@@ -46,14 +52,16 @@ impl<'a> Widget for &PlayerHeader<'a> {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let mut header = Block::new();
 
+        // FIXME already defines in the corresponding Tab struct
         let tab_key = match self.tab() {
-            Tab::Queue(tab) => tab.key(),
-            Tab::Playlists(tab) => tab.key(),
+            Tab::Queue => "1",
+            Tab::Playlists => "5",
         };
 
+        // FIXME already defines in the corresponding Tab struct
         let tab_name = match self.tab() {
-            Tab::Queue(tab) => tab.name().to_owned(),
-            Tab::Playlists(tab) => tab.name().to_owned(),
+            Tab::Queue => "Queue",
+            Tab::Playlists => "Playlists",
         };
 
         let tab = format!("[{}] {}", tab_key, tab_name);
@@ -161,16 +169,6 @@ impl Widget for &PlayerFooter {
 
 // tabs
 
-impl Widget for &Tab {
-    /// Renders the widget.
-    fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
-        match self {
-            Tab::Queue(tab) => tab.render(area, buf),
-            Tab::Playlists(tab) => tab.render(area, buf),
-        }
-    }
-}
-
 impl Widget for &QueueTab {
     /// Renders the widget.
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
@@ -240,10 +238,7 @@ impl Widget for &QueueTab {
         });
 
         let current = match self.current() {
-            Some(song) => match song.place {
-                Some(place) => Some(place.pos as usize),
-                None => None,
-            },
+            Some(song) => song.place.map(|place| place.pos as usize),
             None => None,
         };
 

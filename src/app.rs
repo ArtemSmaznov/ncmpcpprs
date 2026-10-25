@@ -2,10 +2,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Playlist, Song, Status};
 use ratatui::{DefaultTerminal, Frame};
 
-use crate::{
-    events::{AppEvent, Event, EventHandler},
-    tabs::{playlists::PlaylistsTab, queue::QueueTab},
-};
+use crate::events::{AppEvent, Event, EventHandler};
 
 const DEFAULT_HOST: &str = "localhost";
 const DEFAULT_PORT: &str = "6600";
@@ -24,16 +21,11 @@ pub(crate) struct App {
     quit: bool,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(crate) enum Tab {
-    Queue(QueueTab),
-    Playlists(PlaylistsTab),
-}
-
-impl Default for Tab {
-    fn default() -> Self {
-        Self::Queue(Default::default())
-    }
+    #[default]
+    Queue,
+    Playlists,
 }
 
 impl App {
@@ -65,20 +57,16 @@ impl App {
         self.pull_current_song();
     }
 
-    pub fn _queue(&self) -> &[Song] {
+    pub fn queue(&self) -> &[Song] {
         &self.queue
     }
 
-    pub fn _playlists(&self) -> &[Playlist] {
+    pub fn playlists(&self) -> &[Playlist] {
         &self.playlists
     }
 
     pub fn tab(&self) -> &Tab {
         &self.tab
-    }
-
-    pub fn _tab_mut(&mut self) -> &Tab {
-        &mut self.tab
     }
 
     pub fn status(&self) -> &Status {
@@ -186,12 +174,8 @@ impl App {
                 _ => {}
             },
             Event::App(app_event) => match app_event {
-                AppEvent::QueueTab => {
-                    self.switch_tab(Tab::Queue(QueueTab::new(self.current_song(), &self.queue)))
-                }
-                AppEvent::PlaylistsTab => {
-                    self.switch_tab(Tab::Playlists(PlaylistsTab::new(&self.playlists)))
-                }
+                AppEvent::QueueTab => self.switch_tab(Tab::Queue),
+                AppEvent::PlaylistsTab => self.switch_tab(Tab::Playlists),
                 AppEvent::TogglePlayback => self.toggle_playback(),
                 AppEvent::ToggleRepeat => self.toggle_repeat(),
                 AppEvent::ToggleShuffle => self.toggle_shuffle(),

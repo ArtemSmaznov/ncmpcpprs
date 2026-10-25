@@ -1,10 +1,12 @@
 use mpd::Song;
+use ratatui::widgets::TableState;
 
 /// Current playing queue.
 #[derive(Debug, Default)]
 pub(crate) struct QueueTab {
     current: Option<Song>,
     queue: Vec<Song>,
+    state: TableState,
 }
 
 impl QueueTab {
@@ -13,6 +15,7 @@ impl QueueTab {
         Self {
             current: current.cloned(),
             queue: queue.into(),
+            state: Default::default(),
         }
     }
 
@@ -22,5 +25,9 @@ impl QueueTab {
 
     pub fn queue(&self) -> &[Song] {
         &self.queue
+    }
+
+    pub fn state(&self) -> TableState {
+        self.state
     }
 }

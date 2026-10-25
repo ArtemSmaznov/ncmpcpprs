@@ -5,10 +5,7 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Style, Stylize},
     text::{Line, Span, Text, ToSpan},
-    widgets::{
-        Block, Borders, Cell, Gauge, List, ListState, Paragraph, Row, StatefulWidget, Table,
-        TableState, Widget,
-    },
+    widgets::{Block, Borders, Cell, Gauge, List, Paragraph, Row, StatefulWidget, Table, Widget},
 };
 
 use crate::{
@@ -202,6 +199,8 @@ impl Widget for &QueueTab {
         ];
 
         self.queue().to_owned().into_iter().for_each(|song| {
+            let currently_playing = Some(&song) == self.current();
+
             let artist = Cell::new(song.artist.unwrap_or_default()).yellow();
             let track = Cell::from(
                 Line::from(match song.tags.iter().find(|(key, _)| key == "Track") {
@@ -228,23 +227,22 @@ impl Widget for &QueueTab {
             )
             .magenta();
 
-            rows.push(Row::new([artist, track, title, album, duration]));
+            let row = Row::new([artist, track, title, album, duration]);
+            if currently_playing {
+                rows.push(row.bold().on_black());
+            } else {
+                rows.push(row);
+            }
         });
 
-        let current = match self.current() {
-            Some(song) => song.place.map(|place| place.pos as usize),
-            None => None,
-        };
-
-        let mut state = TableState::default().with_selected(current);
         StatefulWidget::render(
             Table::new(rows, widths)
                 .header(header.bold().yellow())
                 .column_spacing(2)
-                .row_highlight_style(Style::new().bold().reversed()),
+                .row_highlight_style(Style::new().reversed()),
             body_area,
             buf,
-            &mut state,
+            &mut self.state(),
         );
     }
 }
@@ -266,8 +264,6 @@ impl Widget for &PlaylistsTab {
 
         // main body
 
-        let mut state = ListState::default().with_selected(Some(2));
-
         StatefulWidget::render(
             List::new(
                 self.playlists()
@@ -279,7 +275,7 @@ impl Widget for &PlaylistsTab {
             .highlight_style(Style::new().reversed()),
             body_area,
             buf,
-            &mut state,
+            &mut self.state(),
         );
     }
 }

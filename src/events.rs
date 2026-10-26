@@ -38,6 +38,7 @@ pub(crate) enum Event {
 pub(crate) enum AppEvent {
     QueueTab,
     PlaylistsTab,
+    Play(u32),
     /// Toggle between playing and paused states.
     TogglePlayback,
     /// Toggle `repeat` mode, flag `r`.
@@ -58,7 +59,7 @@ pub(crate) enum AppEvent {
 #[derive(Debug)]
 pub(crate) struct EventHandler {
     /// Event sender channel.
-    sender: mpsc::Sender<Event>,
+    pub sender: mpsc::Sender<Event>,
     /// Event receiver channel.
     receiver: mpsc::Receiver<Event>,
 }

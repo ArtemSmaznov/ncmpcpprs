@@ -1,11 +1,17 @@
+use std::sync::mpsc;
+
+use crossterm::event::{KeyCode, KeyEvent};
 use mpd::Song;
 use ratatui::widgets::TableState;
+
+use crate::events::{AppEvent, Event};
 
 /// Current playing queue.
 #[derive(Debug, Default)]
 pub(crate) struct QueueTab {
     current_song: Option<Song>,
     queue: Vec<Song>,
+    events: Option<mpsc::Sender<Event>>,
     state: TableState,
 }
 
@@ -15,6 +21,7 @@ impl QueueTab {
         Self {
             current_song: current.cloned(),
             queue: queue.into(),
+            events: None,
             state: Default::default(),
         }
     }
@@ -92,5 +99,30 @@ impl QueueTab {
 
     pub fn set_queue(&mut self, queue: &[Song]) {
         self.queue = queue.into();
+    }
+
+    pub fn add_event_sender(&mut self, events: mpsc::Sender<Event>) {
+        self.events = Some(events);
+    }
+
+    /// Handles the key events and updates the state of [`QueueTab`].
+    pub fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
+        match key_event.code {
+            // navigation
+            KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
+            KeyCode::Char('j') | KeyCode::Down => self.next(),
+            KeyCode::Char('k') | KeyCode::Up => self.prev(),
+            KeyCode::Char('g') | KeyCode::Home => self.first(),
+            KeyCode::Char('G') | KeyCode::End => self.last(),
+            // actions
+            KeyCode::Enter => {
+                if let Some(position) = self.selected() && let Some(sender) = &self.events {
+                        sender.send(Event::App(AppEvent::Play(position as u32)))?
+                    }
+
+            }
+            _ => {}
+        }
+        Ok(())
     }
 }

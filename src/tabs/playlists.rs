@@ -1,3 +1,4 @@
+use crossterm::event::{KeyCode, KeyEvent};
 use mpd::Playlist;
 use ratatui::widgets::ListState;
 
@@ -45,5 +46,20 @@ impl PlaylistsTab {
 
     pub fn set_playlists(&mut self, playlists: &[Playlist]) {
         self.playlists = playlists.into();
+    }
+
+    /// Handles the key events and updates the state of [`PlaylistsTab`].
+    pub fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
+        match key_event.code {
+            // navigation
+            // KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
+            KeyCode::Char('j') | KeyCode::Down => self.next(),
+            KeyCode::Char('k') | KeyCode::Up => self.prev(),
+            // KeyCode::Char('g') | KeyCode::Home => self.first(),
+            // KeyCode::Char('G') | KeyCode::End => self.last(),
+            // actions
+            _ => {}
+        }
+        Ok(())
     }
 }

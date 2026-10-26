@@ -48,7 +48,10 @@ impl Display for Tab {
 impl App {
     /// Constructs a new instance of [`App`].
     pub fn new() -> Self {
-        Self::default()
+        let mut app = Self::default();
+        let sender = app.events.sender.clone();
+        app.queue_tab.add_event_sender(sender);
+        app
     }
 
     /// Establish connection to `MPD`.
@@ -113,51 +116,6 @@ impl App {
         self.playlists_tab.set_playlists(self.playlists.as_ref());
     }
 
-    fn prev(&mut self) {
-        match self.tab {
-            Tab::Queue => self.queue_tab.prev(),
-            Tab::Playlists => self.playlists_tab.prev(),
-        }
-    }
-
-    fn next(&mut self) {
-        match self.tab {
-            Tab::Queue => self.queue_tab.next(),
-            Tab::Playlists => self.playlists_tab.next(),
-        }
-    }
-
-    fn first(&mut self) {
-        match self.tab {
-            Tab::Queue => self.queue_tab.first(),
-            Tab::Playlists => {}
-        }
-    }
-
-    fn last(&mut self) {
-        match self.tab {
-            Tab::Queue => self.queue_tab.last(),
-            Tab::Playlists => {}
-        }
-    }
-
-    fn jump_to_current(&mut self) {
-        match self.tab {
-            Tab::Queue => self.queue_tab.jump_to_current(),
-            Tab::Playlists => {}
-        }
-    }
-
-    fn action(&mut self) -> Result<(), mpd::error::Error> {
-        match self.tab {
-            Tab::Queue => match self.queue_tab.selected() {
-                Some(position) => self.mpd.switch(position as u32),
-                None => Ok(()),
-            },
-            Tab::Playlists => Ok(()),
-        }
-    }
-
     pub fn switch_tab(&mut self, tab: Tab) {
         self.tab = tab;
     }
@@ -218,17 +176,9 @@ impl App {
         &self.queue_tab
     }
 
-    // pub fn queue_tab_mut(&mut self) -> &mut QueueTab {
-    //     &mut self.queue_tab
-    // }
-
     pub fn playlists_tab(&self) -> &PlaylistsTab {
         &self.playlists_tab
     }
-
-    // pub fn playlists_tab_mut(&mut self) -> &mut PlaylistsTab {
-    //     &mut self.playlists_tab
-    // }
 }
 
 impl App {
@@ -257,6 +207,7 @@ impl App {
             Event::App(app_event) => match app_event {
                 AppEvent::QueueTab => self.switch_tab(Tab::Queue),
                 AppEvent::PlaylistsTab => self.switch_tab(Tab::Playlists),
+                AppEvent::Play(position) => self.mpd.switch(position)?,
                 AppEvent::TogglePlayback => self.toggle_playback(),
                 AppEvent::ToggleRepeat => self.toggle_repeat(),
                 AppEvent::ToggleShuffle => self.toggle_shuffle(),
@@ -274,15 +225,6 @@ impl App {
         match key_event.code {
             // quit
             KeyCode::Char('q') => self.events.send(AppEvent::Quit),
-            KeyCode::Enter => {
-                let _ = self.action();
-            }
-            // navigation
-            KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
-            KeyCode::Char('j') | KeyCode::Down => self.next(),
-            KeyCode::Char('k') | KeyCode::Up => self.prev(),
-            KeyCode::Char('g') | KeyCode::Home => self.first(),
-            KeyCode::Char('G') | KeyCode::End => self.last(),
             // tabs
             KeyCode::Char('1') => self.events.send(AppEvent::QueueTab),
             KeyCode::Char('5') => self.events.send(AppEvent::PlaylistsTab),
@@ -293,7 +235,10 @@ impl App {
             KeyCode::Char('s') => self.events.send(AppEvent::ToggleSingle),
             KeyCode::Char('c') => self.events.send(AppEvent::ToggleConsume),
             KeyCode::Char('x') => self.events.send(AppEvent::ToggleCrossfade),
-            _ => {}
+            _ => match self.tab {
+                Tab::Queue => self.queue_tab.handle_key_event(key_event)?,
+                Tab::Playlists => self.playlists_tab.handle_key_event(key_event)?,
+            },
         }
         Ok(())
     }

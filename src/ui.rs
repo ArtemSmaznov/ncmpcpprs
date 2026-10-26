@@ -82,6 +82,13 @@ impl<'a> Widget for &PlayerHeader<'a> {
             if let Some((_, album)) = song.tags.iter().find(|(key, _)| key == "Album") {
                 album_suffixed.push(Span::from(" · "));
                 album_suffixed.push(Span::from(album.clone()).cyan());
+
+                if let Some((_, year)) = song.tags.iter().find(|(key, _)| key == "Date") {
+                    album_suffixed.push(Span::from(" ("));
+                    album_suffixed.push(Span::from(year.clone()).yellow());
+                    album_suffixed.push(Span::from(")"));
+                }
+
                 header = header.title_bottom(Line::from(album_suffixed).centered());
             }
         }

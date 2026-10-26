@@ -148,6 +148,16 @@ impl App {
         }
     }
 
+    fn action(&mut self) -> Result<(), mpd::error::Error> {
+        match self.tab {
+            Tab::Queue => match self.queue_tab.selected() {
+                Some(position) => self.mpd.switch(position as u32),
+                None => Ok(()),
+            },
+            Tab::Playlists => Ok(()),
+        }
+    }
+
     pub fn switch_tab(&mut self, tab: Tab) {
         self.tab = tab;
     }
@@ -264,6 +274,9 @@ impl App {
         match key_event.code {
             // quit
             KeyCode::Char('q') => self.events.send(AppEvent::Quit),
+            KeyCode::Enter => {
+                let _ = self.action();
+            }
             // navigation
             KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
             KeyCode::Char('j') | KeyCode::Down => self.next(),

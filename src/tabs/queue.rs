@@ -27,6 +27,10 @@ impl QueueTab {
         &self.queue
     }
 
+    pub fn selected(&self) -> Option<usize> {
+        self.state.selected()
+    }
+
     pub fn state(&self) -> TableState {
         self.state
     }

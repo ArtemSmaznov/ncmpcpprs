@@ -117,9 +117,9 @@ impl QueueTab {
             // actions
             KeyCode::Enter => {
                 if let Some(position) = self.selected() && let Some(sender) = &self.events {
-                        sender.send(Event::App(AppEvent::Play(position as u32)))?
-                    }
-
+                    let event = AppEvent::Play(position as u32);
+                    sender.send(Event::App(event))?
+                }
             }
             _ => {}
         }

@@ -7,21 +7,33 @@ use ratatui::widgets::TableState;
 use crate::events::{AppEvent, Event};
 
 /// Current playing queue.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct QueueTab {
     current_song: Option<Song>,
     queue: Vec<Song>,
-    events: Option<mpsc::Sender<Event>>,
+    events: mpsc::Sender<Event>,
     state: TableState,
+}
+
+impl Default for QueueTab {
+    fn default() -> Self {
+        let (sender, _) = mpsc::channel();
+        Self {
+            current_song: Default::default(),
+            queue: Default::default(),
+            events: sender,
+            state: Default::default(),
+        }
+    }
 }
 
 impl QueueTab {
     /// Constructs a new instance of [`QueueTab`].
-    pub fn _new(current: Option<&Song>, queue: &[Song]) -> Self {
+    pub fn _new(current: Option<&Song>, queue: &[Song], events: mpsc::Sender<Event>) -> Self {
         Self {
             current_song: current.cloned(),
             queue: queue.into(),
-            events: None,
+            events,
             state: Default::default(),
         }
     }
@@ -45,12 +57,10 @@ impl QueueTab {
     /// Select previous track in the queue.
     pub fn prev(&mut self) {
         match self.state.selected() {
-            Some(position) => self.state.select(Some(position.saturating_sub(1))),
+            Some(_) => self.state.select_previous(),
             None => {
-                if let Some(song) = &self.current_song {
-                    let position = song.place.map(|place| place.pos.saturating_sub(1) as usize);
-                    self.state.select(position)
-                }
+                self.jump_to_current();
+                self.state.select_previous();
             }
         };
     }
@@ -58,15 +68,14 @@ impl QueueTab {
     /// Select next track in the queue.
     pub fn next(&mut self) {
         match self.state.selected() {
-            Some(position) if position < self.queue.len().saturating_sub(1) => {
-                self.state.select(Some(position.saturating_add(1)))
-            }
-            Some(position) => self.state.select(Some(position)),
-            None => {
-                if let Some(song) = &self.current_song {
-                    let position = song.place.map(|place| place.pos.saturating_add(1) as usize);
-                    self.state.select(position)
+            Some(position) => {
+                if position < self.queue.len().saturating_sub(1) {
+                    self.state.select_next();
                 }
+            }
+            None => {
+                self.jump_to_current();
+                self.state.select_next();
             }
         };
     }
@@ -102,7 +111,7 @@ impl QueueTab {
     }
 
     pub fn add_event_sender(&mut self, events: mpsc::Sender<Event>) {
-        self.events = Some(events);
+        self.events = events;
     }
 
     /// Handles the key events and updates the state of [`QueueTab`].
@@ -116,9 +125,9 @@ impl QueueTab {
             KeyCode::Char('G') | KeyCode::End => self.last(),
             // actions
             KeyCode::Enter => {
-                if let Some(position) = self.selected() && let Some(sender) = &self.events {
+                if let Some(position) = self.selected() {
                     let event = AppEvent::Play(position as u32);
-                    sender.send(Event::App(event))?
+                    self.events.send(Event::App(event))?
                 }
             }
             _ => {}

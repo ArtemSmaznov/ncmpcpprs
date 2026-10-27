@@ -59,7 +59,7 @@ pub(crate) enum AppEvent {
 #[derive(Debug)]
 pub(crate) struct EventHandler {
     /// Event sender channel.
-    pub sender: mpsc::Sender<Event>,
+    sender: mpsc::Sender<Event>,
     /// Event receiver channel.
     receiver: mpsc::Receiver<Event>,
 }
@@ -76,6 +76,10 @@ impl Default for EventHandler {
 }
 
 impl EventHandler {
+    pub fn sender(&self) -> mpsc::Sender<Event> {
+        self.sender.clone()
+    }
+
     /// Receives an event from the sender.
     ///
     /// This function blocks until and event is received.

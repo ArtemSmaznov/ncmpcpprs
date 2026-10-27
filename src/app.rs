@@ -49,7 +49,7 @@ impl App {
     /// Constructs a new instance of [`App`].
     pub fn new() -> Self {
         let mut app = Self::default();
-        let sender = app.events.sender.clone();
+        let sender = app.events.sender();
         app.queue_tab.add_event_sender(sender);
         app
     }

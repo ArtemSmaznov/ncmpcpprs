@@ -120,6 +120,14 @@ impl App {
         self.tab = tab;
     }
 
+    pub fn play_song(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+        self.mpd.switch(position)
+    }
+
+    pub fn remove_song_from_queue(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+        self.mpd.delete(position)
+    }
+
     /// Toggle between playing and pausing music.
     fn toggle_playback(&mut self) {
         self.mpd
@@ -207,8 +215,8 @@ impl App {
             Event::App(app_event) => match app_event {
                 AppEvent::QueueTab => self.switch_tab(Tab::Queue),
                 AppEvent::PlaylistsTab => self.switch_tab(Tab::Playlists),
-                AppEvent::Play(position) => self.mpd.switch(position)?,
-                AppEvent::Delete(position) => self.mpd.delete(position)?,
+                AppEvent::PlaySong(position) => self.play_song(position)?,
+                AppEvent::RemoveSongFromQueue(position) => self.remove_song_from_queue(position)?,
                 AppEvent::TogglePlayback => self.toggle_playback(),
                 AppEvent::ToggleRepeat => self.toggle_repeat(),
                 AppEvent::ToggleShuffle => self.toggle_shuffle(),

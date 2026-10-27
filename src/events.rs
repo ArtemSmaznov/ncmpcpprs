@@ -39,6 +39,7 @@ pub(crate) enum AppEvent {
     QueueTab,
     PlaylistsTab,
     Play(u32),
+    Delete(u32),
     /// Toggle between playing and paused states.
     TogglePlayback,
     /// Toggle `repeat` mode, flag `r`.

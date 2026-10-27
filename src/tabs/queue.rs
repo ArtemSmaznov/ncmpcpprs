@@ -130,6 +130,12 @@ impl QueueTab {
                     self.events.send(Event::App(event))?
                 }
             }
+            KeyCode::Char('d') | KeyCode::Delete => {
+                if let Some(position) = self.selected() {
+                    let event = AppEvent::Delete(position as u32);
+                    self.events.send(Event::App(event))?
+                }
+            }
             _ => {}
         }
         Ok(())

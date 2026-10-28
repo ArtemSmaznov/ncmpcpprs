@@ -26,18 +26,38 @@ impl Widget for &App {
             Layout::vertical([Constraint::Max(2), Constraint::Fill(1), Constraint::Max(2)]);
 
         let [header_area, body_area, footer_area] = layout.areas(area);
-        let status = self.status();
-        let state = self.status().state;
-        let (elapsed, duration) = self.status().time.unwrap_or_default();
+        let playback_state = self.status().state;
         let current_song = self.current_song();
+        let (elapsed, duration) = self.status().time.unwrap_or_default();
+        let volume = self.status().volume;
+        let flags = format!(
+            "{}{}{}{}{}{}",
+            if self.status().repeat { 'r' } else { '-' },
+            if self.status().random { 'z' } else { '-' },
+            if self.status().single { 's' } else { '-' },
+            if self.status().consume { 'c' } else { '-' },
+            if self.status().crossfade.is_some() {
+                'x'
+            } else {
+                '-'
+            },
+            if self.status().updating_db.is_some() {
+                'U'
+            } else {
+                '-'
+            },
+        );
         let error = self.status().error.as_deref();
 
-        PlayerHeader::new(self.tab(), status, current_song).render(header_area, buf);
+        PlayerHeader::new(self.tab(), &playback_state, current_song, volume, &flags)
+            .render(header_area, buf);
+
         match self.tab() {
             Tab::Queue => self.queue_tab().render(body_area, buf),
             Tab::Playlists => self.playlists_tab().render(body_area, buf),
         }
-        PlayerFooter::new(&state, &elapsed, &duration, error).render(footer_area, buf);
+
+        PlayerFooter::new(&playback_state, &elapsed, &duration, error).render(footer_area, buf);
     }
 }
 
@@ -49,14 +69,14 @@ impl<'a> Widget for &PlayerHeader<'a> {
         let mut header = Block::new();
 
         let tab = self.tab();
-        let volume = self.status().volume;
+        let volume = self.volume();
         let flags = self.flags();
-        let state = match self.status().state {
+        let state = match self.state() {
             mpd::State::Stop => "stopped",
             mpd::State::Play => "playing",
             mpd::State::Pause => "paused",
         };
-        let color = match self.status().state {
+        let color = match self.state() {
             mpd::State::Play => Style::new().green(),
             mpd::State::Pause => Style::new().yellow(),
             mpd::State::Stop => Style::new().blue(),

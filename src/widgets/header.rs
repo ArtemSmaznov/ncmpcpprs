@@ -1,4 +1,6 @@
-use mpd::{Song, Status};
+//! This module defines the top of the player, displaying current track and playback information.
+
+use mpd::{Song, State};
 
 use crate::app::Tab;
 
@@ -6,17 +8,27 @@ use crate::app::Tab;
 #[derive(Debug)]
 pub(crate) struct PlayerHeader<'a> {
     tab: &'a Tab,
-    status: Status,
+    state: State,
     current_song: Option<Song>,
+    volume: i8,
+    flags: String,
 }
 
 impl<'a> PlayerHeader<'a> {
     /// Constructs a new instance of [`PlayerHeader`].
-    pub fn new(tab: &'a Tab, status: &Status, current_song: Option<&Song>) -> Self {
+    pub fn new(
+        tab: &'a Tab,
+        state: &State,
+        current_song: Option<&Song>,
+        volume: i8,
+        flags: &str,
+    ) -> Self {
         Self {
             tab,
-            status: status.to_owned(),
+            state: state.to_owned(),
             current_song: current_song.cloned(),
+            volume,
+            flags: flags.to_owned(),
         }
     }
 
@@ -24,33 +36,20 @@ impl<'a> PlayerHeader<'a> {
         self.tab
     }
 
-    pub fn status(&self) -> &Status {
-        &self.status
+    pub fn state(&self) -> &State {
+        &self.state
     }
 
     pub fn current_song(&self) -> Option<&Song> {
         self.current_song.as_ref()
     }
 
+    pub fn volume(&self) -> i8 {
+        self.volume
+    }
+
     /// Returns playback flags to display in the UI, e.g. `[rzscxU]`
-    pub fn flags(&self) -> String {
-        let off = '-';
-        format!(
-            "{}{}{}{}{}{}",
-            if self.status.repeat { 'r' } else { off },
-            if self.status.random { 'z' } else { off },
-            if self.status.single { 's' } else { off },
-            if self.status.consume { 'c' } else { off },
-            if self.status.crossfade.is_some() {
-                'x'
-            } else {
-                off
-            },
-            if self.status.updating_db.is_some() {
-                'U'
-            } else {
-                off
-            },
-        )
+    pub fn flags(&self) -> &str {
+        &self.flags
     }
 }

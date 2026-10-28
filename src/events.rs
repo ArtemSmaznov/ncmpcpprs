@@ -7,6 +7,8 @@ use std::{
 use color_eyre::eyre::WrapErr;
 use crossterm::event::{self, Event as CrosstermEvent};
 
+use crate::tabs::queue::QueueTabEvent;
+
 /// The frequency at which tick events are emitted.
 // FIXME tick 30.0 introduces a noticeable lag for KeyEvents
 const TICK_FPS: f64 = 5.0;
@@ -32,14 +34,14 @@ pub(crate) enum Event {
 }
 
 /// Application events.
-///
-/// You can extend this enum with your own custom events.
 #[derive(Clone, Debug)]
 pub(crate) enum AppEvent {
+    /// Switch to Queue tab.
     QueueTab,
+    /// Switch to Playlists tab.
     PlaylistsTab,
-    PlaySong(u32),
-    RemoveSongFromQueue(u32),
+    /// Queue tab events.
+    Queue(QueueTabEvent),
     /// Toggle between playing and paused states.
     TogglePlayback,
     /// Toggle `repeat` mode, flag `r`.

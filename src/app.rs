@@ -6,7 +6,10 @@ use ratatui::{DefaultTerminal, Frame};
 
 use crate::{
     events::{AppEvent, Event, EventHandler},
-    tabs::{playlists::PlaylistsTab, queue::QueueTab},
+    tabs::{
+        playlists::PlaylistsTab,
+        queue::{QueueTab, QueueTabEvent},
+    },
 };
 
 const DEFAULT_HOST: &str = "localhost";
@@ -213,18 +216,32 @@ impl App {
                 _ => {}
             },
             Event::App(app_event) => match app_event {
+                // quit
+                AppEvent::Quit => self.quit(),
+                // switch tabs
                 AppEvent::QueueTab => self.switch_tab(Tab::Queue),
                 AppEvent::PlaylistsTab => self.switch_tab(Tab::Playlists),
-                AppEvent::PlaySong(position) => self.play_song(position)?,
-                AppEvent::RemoveSongFromQueue(position) => self.remove_song_from_queue(position)?,
+                // tab events
+                AppEvent::Queue(event) => self.handle_queue_event(event)?,
+                // playback
                 AppEvent::TogglePlayback => self.toggle_playback(),
                 AppEvent::ToggleRepeat => self.toggle_repeat(),
                 AppEvent::ToggleShuffle => self.toggle_shuffle(),
                 AppEvent::ToggleSingle => self.toggle_single(),
                 AppEvent::ToggleConsume => self.toggle_consume(),
                 AppEvent::ToggleCrossfade => self.toggle_crossfade(),
-                AppEvent::Quit => self.quit(),
             },
+        }
+        Ok(())
+    }
+
+    /// Handle Queue tab events.
+    pub fn handle_queue_event(&mut self, event: QueueTabEvent) -> color_eyre::Result<()> {
+        match event {
+            QueueTabEvent::PlaySong(position) => self.play_song(position)?,
+            QueueTabEvent::RemoveSongFromQueue(position) => {
+                self.remove_song_from_queue(position)?
+            }
         }
         Ok(())
     }
@@ -234,7 +251,7 @@ impl App {
         match key_event.code {
             // quit
             KeyCode::Char('q') => self.events.send(AppEvent::Quit),
-            // tabs
+            // switch tabs
             KeyCode::Char('1') => self.events.send(AppEvent::QueueTab),
             KeyCode::Char('5') => self.events.send(AppEvent::PlaylistsTab),
             // playback

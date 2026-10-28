@@ -6,6 +6,15 @@ use ratatui::widgets::TableState;
 
 use crate::events::{AppEvent, Event};
 
+/// Queue tab events.
+#[derive(Clone, Debug)]
+pub(crate) enum QueueTabEvent {
+    /// Play currently selected song.
+    PlaySong(u32),
+    /// Remove currently selected song from queue.
+    RemoveSongFromQueue(u32),
+}
+
 /// Current playing queue.
 #[derive(Debug)]
 pub(crate) struct QueueTab {
@@ -114,6 +123,13 @@ impl QueueTab {
         self.events = events;
     }
 
+    /// Queue a queue event to be sent to the event receiver.
+    fn send_queue_event(&self, event: QueueTabEvent) -> color_eyre::Result<()> {
+        let event = AppEvent::Queue(event);
+        self.events.send(Event::App(event))?;
+        Ok(())
+    }
+
     /// Handles the key events and updates the state of [`QueueTab`].
     pub fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
         match key_event.code {
@@ -126,14 +142,14 @@ impl QueueTab {
             // actions
             KeyCode::Enter => {
                 if let Some(position) = self.selected() {
-                    let event = AppEvent::PlaySong(position as u32);
-                    self.events.send(Event::App(event))?
+                    let event = QueueTabEvent::PlaySong(position as u32);
+                    self.send_queue_event(event)?
                 }
             }
             KeyCode::Char('d') | KeyCode::Delete => {
                 if let Some(position) = self.selected() {
-                    let event = AppEvent::RemoveSongFromQueue(position as u32);
-                    self.events.send(Event::App(event))?
+                    let event = QueueTabEvent::RemoveSongFromQueue(position as u32);
+                    self.send_queue_event(event)?
                 }
             }
             _ => {}

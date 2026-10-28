@@ -1,3 +1,5 @@
+//! This module defines the user playlists tab for the player.
+
 use crossterm::event::{KeyCode, KeyEvent};
 use mpd::Playlist;
 use ratatui::widgets::ListState;

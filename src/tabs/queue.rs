@@ -1,3 +1,5 @@
+//! This module defines the currently loaded queue/playlist tab - the main tab for the player.
+
 use std::sync::mpsc;
 
 use crossterm::event::{KeyCode, KeyEvent};

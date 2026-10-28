@@ -3,3 +3,17 @@
 #+description: An ncmpcpp inspired mpd player
 #+startup:     overview
 
+* DONE Global header
+CLOSED: [2026-10-26 Mon 00:28]
+* DONE Global footer
+CLOSED: [2026-10-11 Sun 17:11]
+* STRT 1. Queue tab
+* TODO 2. Files tab
+* TODO 3. Search tab
+* TODO 4. Library tab
+* STRT 5. Playlists tab
+* TODO 6. Outputs tab
+* TODO 7. Tag editor tab
+* TODO 8. Free real estate
+* TODO 9. Visualizer tab
+* TODO 0. Clock tab

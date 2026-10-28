@@ -26,16 +26,18 @@ impl Widget for &App {
             Layout::vertical([Constraint::Max(2), Constraint::Fill(1), Constraint::Max(2)]);
 
         let [header_area, body_area, footer_area] = layout.areas(area);
-        let (elapsed, duration) = self.status().time.unwrap_or_default();
         let status = self.status();
+        let state = self.status().state;
+        let (elapsed, duration) = self.status().time.unwrap_or_default();
         let current_song = self.current_song();
+        let error = self.status().error.as_deref();
 
         PlayerHeader::new(self.tab(), status, current_song).render(header_area, buf);
         match self.tab() {
             Tab::Queue => self.queue_tab().render(body_area, buf),
             Tab::Playlists => self.playlists_tab().render(body_area, buf),
         }
-        PlayerFooter::new(self.status(), elapsed, duration).render(footer_area, buf);
+        PlayerFooter::new(&state, &elapsed, &duration, error).render(footer_area, buf);
     }
 }
 
@@ -129,13 +131,13 @@ impl Widget for &PlayerFooter {
             0.0
         };
 
-        let color = match self.status().state {
+        let color = match self.state() {
             mpd::State::Play => Style::new().green(),
             mpd::State::Pause => Style::new().light_yellow(),
             _ => Style::new().red(),
         };
 
-        Gauge::default()
+        let mut progress_bar = Gauge::default()
             .block(
                 Block::new()
                     .title_top(
@@ -151,8 +153,16 @@ impl Widget for &PlayerFooter {
             )
             .gauge_style(color.bold())
             .use_unicode(true)
-            .ratio(progress)
-            .render(area, buf);
+            .ratio(progress);
+
+        if let Some(error) = self.error() {
+            progress_bar = progress_bar
+                .label(error)
+                .gauge_style(Style::new().red())
+                .ratio(0.0);
+        }
+
+        progress_bar.render(area, buf);
     }
 }
 

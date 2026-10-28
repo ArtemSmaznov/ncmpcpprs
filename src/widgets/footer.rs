@@ -1,28 +1,36 @@
+//! This module defines the progress bar positioned at the bottom of the player.
+
 use std::time::Duration;
 
-use mpd::Status;
+use mpd::State;
 
 /// Player footer with progress bar.
 #[derive(Debug, Default)]
 pub(crate) struct PlayerFooter {
-    status: Status,
+    state: State,
     elapsed: Duration,
     duration: Duration,
+    error: Option<String>,
 }
 
 impl PlayerFooter {
     /// Constructs a new instance of [`PlayerFooter`].
-    pub fn new(status: &Status, elapsed: Duration, duration: Duration) -> Self {
-        let status = status.to_owned();
+    pub fn new(
+        state: &State,
+        elapsed: &Duration,
+        duration: &Duration,
+        error: Option<&str>,
+    ) -> Self {
         Self {
-            status,
-            elapsed,
-            duration,
+            state: state.to_owned(),
+            elapsed: elapsed.to_owned(),
+            duration: duration.to_owned(),
+            error: error.map(|s| s.to_string()),
         }
     }
 
-    pub fn status(&self) -> &Status {
-        &self.status
+    pub fn state(&self) -> &State {
+        &self.state
     }
 
     pub fn elapsed(&self) -> Duration {
@@ -31,5 +39,9 @@ impl PlayerFooter {
 
     pub fn duration(&self) -> Duration {
         self.duration
+    }
+
+    pub fn error(&self) -> Option<&str> {
+        self.error.as_deref()
     }
 }

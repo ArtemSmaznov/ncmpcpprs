@@ -142,12 +142,13 @@ impl QueueTab {
             KeyCode::Char('g') | KeyCode::Home => self.first(),
             KeyCode::Char('G') | KeyCode::End => self.last(),
             // actions
-            KeyCode::Enter => {
-                if let Some(position) = self.selected() {
+            KeyCode::Enter => match self.selected() {
+                Some(position) if position > 0 => {
                     let event = QueueTabEvent::PlaySong(position as u32);
                     self.send_queue_event(event)?
                 }
-            }
+                _ => (),
+            },
             KeyCode::Char('d') | KeyCode::Delete => {
                 if let Some(position) = self.selected() {
                     let event = QueueTabEvent::RemoveSongFromQueue(position as u32);

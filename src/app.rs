@@ -240,7 +240,17 @@ impl App {
         match event {
             QueueTabEvent::PlaySong(position) => self.play_song(position)?,
             QueueTabEvent::RemoveSongFromQueue(position) => {
-                self.remove_song_from_queue(position)?
+                self.remove_song_from_queue(position)?;
+                self.pull_queue();
+
+                // ensure selection does not end up outside of queue when
+                // removing last item
+                match self.queue_tab.selected() {
+                    Some(position) if position >= self.queue_tab.queue().len() => {
+                        self.queue_tab.last();
+                    }
+                    _ => (),
+                }
             }
         }
         Ok(())

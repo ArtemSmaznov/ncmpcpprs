@@ -13,7 +13,8 @@ use crate::{
     tabs::{playlists::PlaylistsTab, queue::QueueTab},
     time_formats::{long::LongDuration, timestamp::Timestamp},
     widgets::{
-        footer::PlayerFooter, header::PlayerHeader, modeline::Modeline, song_info::SongInfo,
+        flags::Flags, footer::PlayerFooter, header::PlayerHeader, modeline::Modeline,
+        song_info::SongInfo,
     },
 };
 
@@ -30,26 +31,17 @@ impl Widget for &App {
         let current_song = self.current_song();
         let (elapsed, duration) = self.status().time.unwrap_or_default();
         let volume = self.status().volume;
-        let flags = format!(
-            "{}{}{}{}{}{}",
-            if self.status().repeat { 'r' } else { '-' },
-            if self.status().random { 'z' } else { '-' },
-            if self.status().single { 's' } else { '-' },
-            if self.status().consume { 'c' } else { '-' },
-            if self.status().crossfade.is_some() {
-                'x'
-            } else {
-                '-'
-            },
-            if self.status().updating_db.is_some() {
-                'U'
-            } else {
-                '-'
-            },
+        let flags = Flags::new(
+            self.status().repeat,
+            self.status().random,
+            self.status().single,
+            self.status().consume,
+            self.status().crossfade.is_some(),
+            self.status().updating_db.is_some(),
         );
         let error = self.status().error.as_deref();
 
-        PlayerHeader::new(self.tab(), &playback_state, current_song, volume, &flags)
+        PlayerHeader::new(self.tab(), &playback_state, current_song, volume, flags)
             .render(header_area, buf);
 
         match self.tab() {
@@ -116,7 +108,7 @@ impl<'a> Widget for &PlayerHeader<'a> {
         }
 
         header = header.title_top(Line::from(format!("Vol: {volume}%")).right_aligned());
-        header = header.title_bottom(Line::from(format!("[{flags}]")).bold().right_aligned());
+        header = header.title_bottom(Line::from(format!("{flags}")).bold().right_aligned());
 
         header.render(area, buf);
     }

@@ -4,6 +4,8 @@ use mpd::{Song, State};
 
 use crate::app::Tab;
 
+use super::flags::Flags;
+
 /// Player header with song and playback info.
 #[derive(Debug)]
 pub(crate) struct PlayerHeader<'a> {
@@ -11,7 +13,7 @@ pub(crate) struct PlayerHeader<'a> {
     state: State,
     current_song: Option<Song>,
     volume: i8,
-    flags: String,
+    flags: Flags,
 }
 
 impl<'a> PlayerHeader<'a> {
@@ -21,14 +23,14 @@ impl<'a> PlayerHeader<'a> {
         state: &State,
         current_song: Option<&Song>,
         volume: i8,
-        flags: &str,
+        flags: Flags,
     ) -> Self {
         Self {
             tab,
             state: state.to_owned(),
             current_song: current_song.cloned(),
             volume,
-            flags: flags.to_owned(),
+            flags,
         }
     }
 
@@ -49,7 +51,7 @@ impl<'a> PlayerHeader<'a> {
     }
 
     /// Returns playback flags to display in the UI, e.g. `[rzscxU]`
-    pub fn flags(&self) -> &str {
+    pub fn flags(&self) -> &Flags {
         &self.flags
     }
 }

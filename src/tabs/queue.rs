@@ -95,6 +95,44 @@ impl QueueTab {
         };
     }
 
+    pub fn drag_down(&mut self) -> color_eyre::Result<()> {
+        if let Some(position) = self.selected() {
+            let event = QueueTabEvent::DragDown(position as u32);
+            self.send_queue_event(event)?;
+            self.next();
+        }
+        Ok(())
+    }
+
+    pub fn drag_up(&mut self) -> color_eyre::Result<()> {
+        if let Some(position) = self.selected() {
+            let event = QueueTabEvent::DragUp(position as u32);
+            self.send_queue_event(event)?;
+            self.prev();
+        }
+        Ok(())
+    }
+
+    pub fn play(&mut self) -> color_eyre::Result<()> {
+        match self.selected() {
+            Some(position) if position > 0 => {
+                let event = QueueTabEvent::PlaySong(position as u32);
+                self.send_queue_event(event)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    pub fn remove(&mut self) -> color_eyre::Result<()> {
+        match self.selected() {
+            Some(position) => {
+                let event = QueueTabEvent::RemoveSongFromQueue(position as u32);
+                self.send_queue_event(event)
+            }
+            _ => Ok(()),
+        }
+    }
+
     pub fn seek_backward(&mut self) -> color_eyre::Result<()> {
         self.send_queue_event(QueueTabEvent::SeekBackward)
     }
@@ -148,20 +186,8 @@ impl QueueTab {
     pub fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
         let modifiers = key_event.modifiers;
         match key_event.code {
-            KeyCode::Char('j') if modifiers.contains(KeyModifiers::CONTROL) => {
-                if let Some(position) = self.selected() {
-                    let event = QueueTabEvent::DragDown(position as u32);
-                    self.send_queue_event(event)?;
-                    self.next();
-                }
-            }
-            KeyCode::Char('k') if modifiers.contains(KeyModifiers::CONTROL) => {
-                if let Some(position) = self.selected() {
-                    let event = QueueTabEvent::DragUp(position as u32);
-                    self.send_queue_event(event)?;
-                    self.prev();
-                }
-            }
+            KeyCode::Char('j') if modifiers.contains(KeyModifiers::CONTROL) => self.drag_down()?,
+            KeyCode::Char('k') if modifiers.contains(KeyModifiers::CONTROL) => self.drag_up()?,
             // navigation
             KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
             KeyCode::Char('h') | KeyCode::Left => self.seek_backward()?,
@@ -171,19 +197,8 @@ impl QueueTab {
             KeyCode::Char('g') | KeyCode::Home => self.first(),
             KeyCode::Char('G') | KeyCode::End => self.last(),
             // actions
-            KeyCode::Enter => match self.selected() {
-                Some(position) if position > 0 => {
-                    let event = QueueTabEvent::PlaySong(position as u32);
-                    self.send_queue_event(event)?
-                }
-                _ => (),
-            },
-            KeyCode::Char('d') | KeyCode::Delete => {
-                if let Some(position) = self.selected() {
-                    let event = QueueTabEvent::RemoveSongFromQueue(position as u32);
-                    self.send_queue_event(event)?
-                }
-            }
+            KeyCode::Enter => self.play()?,
+            KeyCode::Char('d') | KeyCode::Delete => self.remove()?,
             _ => {}
         }
         Ok(())

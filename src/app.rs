@@ -1,4 +1,7 @@
-use std::fmt::{self, Display};
+use std::{
+    fmt::{self, Display},
+    time::Duration,
+};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Playlist, Song, Status};
@@ -15,6 +18,7 @@ use crate::{
 const DEFAULT_HOST: &str = "localhost";
 const DEFAULT_PORT: &str = "6600";
 const DEFAULT_CROSSFADE_SEC: i64 = 5;
+const SEEK_TIME: Duration = Duration::from_secs(5);
 
 /// Application.
 #[derive(Debug, Default)]
@@ -125,6 +129,18 @@ impl App {
 
     pub fn play_song(&mut self, position: u32) -> Result<(), mpd::error::Error> {
         self.mpd.switch(position)
+    }
+
+    pub fn seek_backward(&mut self) -> Result<(), mpd::error::Error> {
+        let (position, _) = self.status.time.unwrap_or_default();
+        let position = position.saturating_sub(SEEK_TIME);
+        self.mpd.rewind(position)
+    }
+
+    pub fn seek_forward(&mut self) -> Result<(), mpd::error::Error> {
+        let (position, _) = self.status.time.unwrap_or_default();
+        let position = position.saturating_add(SEEK_TIME);
+        self.mpd.rewind(position)
     }
 
     pub fn remove_song_from_queue(&mut self, position: u32) -> Result<(), mpd::error::Error> {
@@ -249,6 +265,8 @@ impl App {
     pub fn handle_queue_event(&mut self, event: QueueTabEvent) -> color_eyre::Result<()> {
         match event {
             QueueTabEvent::PlaySong(position) => self.play_song(position)?,
+            QueueTabEvent::SeekBackward => self.seek_backward()?,
+            QueueTabEvent::SeekForward => self.seek_forward()?,
             QueueTabEvent::RemoveSongFromQueue(position) => {
                 self.remove_song_from_queue(position)?;
                 self.pull_queue();

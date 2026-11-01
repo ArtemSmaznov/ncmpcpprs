@@ -13,6 +13,8 @@ use crate::events::{AppEvent, Event};
 pub(crate) enum QueueTabEvent {
     /// Play currently selected song.
     PlaySong(u32),
+    SeekForward,
+    SeekBackward,
     /// Remove currently selected song from queue.
     RemoveSongFromQueue(u32),
     DragUp(u32),
@@ -93,6 +95,14 @@ impl QueueTab {
         };
     }
 
+    pub fn seek_backward(&mut self) -> color_eyre::Result<()> {
+        self.send_queue_event(QueueTabEvent::SeekBackward)
+    }
+
+    pub fn seek_forward(&mut self) -> color_eyre::Result<()> {
+        self.send_queue_event(QueueTabEvent::SeekForward)
+    }
+
     /// Select first track in the queue.
     pub fn first(&mut self) {
         self.state.select_first();
@@ -154,8 +164,10 @@ impl QueueTab {
             }
             // navigation
             KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
+            KeyCode::Char('h') | KeyCode::Left => self.seek_backward()?,
             KeyCode::Char('j') | KeyCode::Down => self.next(),
             KeyCode::Char('k') | KeyCode::Up => self.prev(),
+            KeyCode::Char('l') | KeyCode::Right => self.seek_forward()?,
             KeyCode::Char('g') | KeyCode::Home => self.first(),
             KeyCode::Char('G') | KeyCode::End => self.last(),
             // actions

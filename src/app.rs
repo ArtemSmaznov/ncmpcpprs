@@ -131,6 +131,16 @@ impl App {
         self.mpd.delete(position)
     }
 
+    pub fn drag_up(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+        let prev_position = position.saturating_sub(1) as usize;
+        self.mpd.shift(position, prev_position).or(Ok(()))
+    }
+
+    pub fn drag_down(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+        let next_position = position.saturating_add(1) as usize;
+        self.mpd.shift(position, next_position).or(Ok(()))
+    }
+
     /// Toggle between playing and pausing music.
     fn toggle_playback(&mut self) {
         self.mpd
@@ -251,6 +261,14 @@ impl App {
                     }
                     _ => (),
                 }
+            }
+            QueueTabEvent::DragUp(position) => {
+                self.drag_up(position)?;
+                self.pull_queue();
+            }
+            QueueTabEvent::DragDown(position) => {
+                self.drag_down(position)?;
+                self.pull_queue();
             }
         }
         Ok(())

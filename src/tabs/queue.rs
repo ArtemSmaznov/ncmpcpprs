@@ -2,7 +2,7 @@
 
 use std::sync::mpsc;
 
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use mpd::Song;
 use ratatui::widgets::TableState;
 
@@ -15,6 +15,8 @@ pub(crate) enum QueueTabEvent {
     PlaySong(u32),
     /// Remove currently selected song from queue.
     RemoveSongFromQueue(u32),
+    DragUp(u32),
+    DragDown(u32),
 }
 
 /// Current playing queue.
@@ -134,7 +136,22 @@ impl QueueTab {
 
     /// Handles the key events and updates the state of [`QueueTab`].
     pub fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
+        let modifiers = key_event.modifiers;
         match key_event.code {
+            KeyCode::Char('j') if modifiers.contains(KeyModifiers::CONTROL) => {
+                if let Some(position) = self.selected() {
+                    let event = QueueTabEvent::DragDown(position as u32);
+                    self.send_queue_event(event)?;
+                    self.next();
+                }
+            }
+            KeyCode::Char('k') if modifiers.contains(KeyModifiers::CONTROL) => {
+                if let Some(position) = self.selected() {
+                    let event = QueueTabEvent::DragUp(position as u32);
+                    self.send_queue_event(event)?;
+                    self.prev();
+                }
+            }
             // navigation
             KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
             KeyCode::Char('j') | KeyCode::Down => self.next(),

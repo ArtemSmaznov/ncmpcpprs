@@ -19,6 +19,7 @@ const DEFAULT_HOST: &str = "localhost";
 const DEFAULT_PORT: &str = "6600";
 const DEFAULT_CROSSFADE_SEC: i64 = 5;
 const SEEK_TIME: Duration = Duration::from_secs(5);
+const VOLUME_STEP: i8 = 1;
 
 /// Application.
 #[derive(Debug, Default)]
@@ -123,6 +124,11 @@ impl App {
         self.playlists_tab.set_playlists(self.playlists.as_ref());
     }
 
+    /// Set running to false to exit the application.
+    fn quit(&mut self) {
+        self.quit = true;
+    }
+
     pub fn switch_tab(&mut self, tab: Tab) {
         self.tab = tab;
     }
@@ -204,17 +210,24 @@ impl App {
         };
     }
 
-    /// Set running to false to exit the application.
-    fn quit(&mut self) {
-        self.quit = true;
-    }
-
     pub fn queue_tab(&self) -> &QueueTab {
         &self.queue_tab
     }
 
     pub fn playlists_tab(&self) -> &PlaylistsTab {
         &self.playlists_tab
+    }
+
+    /// Increase the volume.
+    pub fn volume_up(&mut self) -> color_eyre::Result<(), mpd::error::Error> {
+        let volume = self.status.volume;
+        self.mpd.volume(volume.saturating_add(VOLUME_STEP))
+    }
+
+    /// Decrease the volume.
+    pub fn volume_down(&mut self) -> color_eyre::Result<(), mpd::error::Error> {
+        let volume = self.status.volume;
+        self.mpd.volume(volume.saturating_sub(VOLUME_STEP))
     }
 }
 
@@ -256,6 +269,8 @@ impl App {
                 AppEvent::ToggleSingle => self.toggle_single(),
                 AppEvent::ToggleConsume => self.toggle_consume(),
                 AppEvent::ToggleCrossfade => self.toggle_crossfade(),
+                AppEvent::VolumeUp => self.volume_up()?,
+                AppEvent::VolumeDown => self.volume_down()?,
             },
         }
         Ok(())
@@ -307,6 +322,9 @@ impl App {
             KeyCode::Char('s') => self.events.send(AppEvent::ToggleSingle),
             KeyCode::Char('c') => self.events.send(AppEvent::ToggleConsume),
             KeyCode::Char('x') => self.events.send(AppEvent::ToggleCrossfade),
+            // volume
+            KeyCode::Char('-') => self.events.send(AppEvent::VolumeDown),
+            KeyCode::Char('=') => self.events.send(AppEvent::VolumeUp),
             _ => match self.tab {
                 Tab::Queue => self.queue_tab.handle_key_event(key_event)?,
                 Tab::Playlists => self.playlists_tab.handle_key_event(key_event)?,

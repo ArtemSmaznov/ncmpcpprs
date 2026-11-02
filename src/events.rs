@@ -36,6 +36,8 @@ pub(crate) enum Event {
 /// Application events.
 #[derive(Clone, Debug)]
 pub(crate) enum AppEvent {
+    /// Quit the application.
+    Quit,
     /// Switch to Queue tab.
     QueueTab,
     /// Switch to Playlists tab.
@@ -54,8 +56,10 @@ pub(crate) enum AppEvent {
     ToggleConsume,
     /// Toggle `cross fade`, flag `x`.
     ToggleCrossfade,
-    /// Quit the application.
-    Quit,
+    /// Increase the volume.
+    VolumeUp,
+    /// Decrease the volume.
+    VolumeDown,
 }
 
 /// Terminal event handler.

@@ -173,6 +173,72 @@ impl QueueTab {
         };
     }
 
+    /// Jump to previous [`Album`] in the queue.
+    fn prev_album(&mut self) {
+        if let Some(current_position) = &self.selected() {
+            let default = (String::new(), String::new());
+            let song = &self.queue[*current_position];
+            let (_, current_album) = song
+                .tags
+                .iter()
+                .find(|(key, _)| key == "Album")
+                .unwrap_or(&default);
+
+            let song = self.queue.iter().rev().find(|song| {
+                let (_, album) = song
+                    .tags
+                    .iter()
+                    .find(|(key, _)| key == "Album")
+                    .unwrap_or(&default);
+
+                let position = song
+                    .place
+                    .expect("checked song does not have a place in queue")
+                    .pos;
+
+                position < *current_position as u32 && album != current_album || position == 0
+            });
+
+            if let Some(song) = song {
+                let position = song.place.map(|place| place.pos as usize);
+                self.state.select(position)
+            };
+        }
+    }
+
+    /// Jump to next [`Album`] in the queue.
+    fn next_album(&mut self) {
+        if let Some(current_position) = &self.selected() {
+            let default = (String::new(), String::new());
+            let song = &self.queue[*current_position];
+            let (_, current_album) = song
+                .tags
+                .iter()
+                .find(|(key, _)| key == "Album")
+                .unwrap_or(&default);
+
+            let song = self.queue.iter().find(|song| {
+                let (_, album) = song
+                    .tags
+                    .iter()
+                    .find(|(key, _)| key == "Album")
+                    .unwrap_or(&default);
+
+                let position = song
+                    .place
+                    .expect("checked song does not have a place in queue")
+                    .pos;
+
+                position > *current_position as u32 && album != current_album
+            });
+
+            if let Some(song) = song {
+                let position = song.place.map(|place| place.pos as usize);
+                self.state.select(position)
+            };
+        }
+    }
+
     /// Select first track in the queue.
     pub fn first(&mut self) {
         self.state.select_first();
@@ -207,13 +273,15 @@ impl QueueTab {
             KeyCode::Char('j') if modifiers.contains(KeyModifiers::CONTROL) => self.drag_down()?,
             KeyCode::Char('k') if modifiers.contains(KeyModifiers::CONTROL) => self.drag_up()?,
             // navigation
-            KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
+            KeyCode::Char('g') | KeyCode::Home => self.first(),
+            KeyCode::Char('G') | KeyCode::End => self.last(),
             KeyCode::Char('h') | KeyCode::Left => self.seek_backward()?,
             KeyCode::Char('j') | KeyCode::Down => self.next(),
             KeyCode::Char('k') | KeyCode::Up => self.prev(),
             KeyCode::Char('l') | KeyCode::Right => self.seek_forward()?,
-            KeyCode::Char('g') | KeyCode::Home => self.first(),
-            KeyCode::Char('G') | KeyCode::End => self.last(),
+            KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
+            KeyCode::Char('[') => self.prev_album(),
+            KeyCode::Char(']') => self.next_album(),
             // actions
             KeyCode::Enter => self.play()?,
             KeyCode::Char('d') | KeyCode::Delete => self.remove()?,

@@ -3,6 +3,7 @@ use std::{
     time::Duration,
 };
 
+use color_eyre::Result;
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use mpd::{Client, Playlist, Song, Status};
 use ratatui::{DefaultTerminal, Frame};
@@ -219,13 +220,13 @@ impl App {
     }
 
     /// Increase the volume.
-    pub fn volume_up(&mut self) -> color_eyre::Result<(), mpd::error::Error> {
+    pub fn volume_up(&mut self) -> Result<(), mpd::error::Error> {
         let volume = self.status.volume;
         self.mpd.volume(volume.saturating_add(VOLUME_STEP))
     }
 
     /// Decrease the volume.
-    pub fn volume_down(&mut self) -> color_eyre::Result<(), mpd::error::Error> {
+    pub fn volume_down(&mut self) -> Result<(), mpd::error::Error> {
         let volume = self.status.volume;
         self.mpd.volume(volume.saturating_sub(VOLUME_STEP))
     }
@@ -233,7 +234,7 @@ impl App {
 
 impl App {
     /// Run the application's main loop.
-    pub fn run(&mut self, terminal: &mut DefaultTerminal) -> color_eyre::Result<()> {
+    pub fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         self.connect();
         while !self.quit {
             terminal.draw(|frame| self.render(frame))?;
@@ -243,7 +244,7 @@ impl App {
     }
 
     /// Handle the events.
-    pub fn handle_events(&mut self) -> color_eyre::Result<()> {
+    pub fn handle_events(&mut self) -> Result<()> {
         match self.events.next()? {
             Event::Tick => self.tick(),
             Event::Crossterm(event) => match event {
@@ -277,7 +278,7 @@ impl App {
     }
 
     /// Handle Queue tab events.
-    pub fn handle_queue_event(&mut self, event: QueueTabEvent) -> color_eyre::Result<()> {
+    pub fn handle_queue_event(&mut self, event: QueueTabEvent) -> Result<()> {
         match event {
             QueueTabEvent::PlaySong(position) => self.play_song(position)?,
             QueueTabEvent::SeekBackward => self.seek_backward()?,
@@ -308,7 +309,7 @@ impl App {
     }
 
     /// Handles the key events and updates the state of [`MusicPlayer`].
-    fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
+    fn handle_key_event(&mut self, key_event: KeyEvent) -> Result<()> {
         match key_event.code {
             // quit
             KeyCode::Char('q') => self.events.send(AppEvent::Quit),

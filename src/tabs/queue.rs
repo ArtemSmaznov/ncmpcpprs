@@ -2,6 +2,7 @@
 
 use std::sync::mpsc;
 
+use color_eyre::Result;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use mpd::Song;
 use ratatui::widgets::TableState;
@@ -95,7 +96,7 @@ impl QueueTab {
         };
     }
 
-    pub fn drag_down(&mut self) -> color_eyre::Result<()> {
+    pub fn drag_down(&mut self) -> Result<()> {
         if let Some(position) = self.selected() {
             let event = QueueTabEvent::DragDown(position as u32);
             self.send_queue_event(event)?;
@@ -104,7 +105,7 @@ impl QueueTab {
         Ok(())
     }
 
-    pub fn drag_up(&mut self) -> color_eyre::Result<()> {
+    pub fn drag_up(&mut self) -> Result<()> {
         if let Some(position) = self.selected() {
             let event = QueueTabEvent::DragUp(position as u32);
             self.send_queue_event(event)?;
@@ -113,7 +114,7 @@ impl QueueTab {
         Ok(())
     }
 
-    pub fn play(&mut self) -> color_eyre::Result<()> {
+    pub fn play(&mut self) -> Result<()> {
         match self.selected() {
             Some(position) if position > 0 => {
                 let event = QueueTabEvent::PlaySong(position as u32);
@@ -123,7 +124,7 @@ impl QueueTab {
         }
     }
 
-    pub fn remove(&mut self) -> color_eyre::Result<()> {
+    pub fn remove(&mut self) -> Result<()> {
         match self.selected() {
             Some(position) => {
                 let event = QueueTabEvent::RemoveSongFromQueue(position as u32);
@@ -133,11 +134,11 @@ impl QueueTab {
         }
     }
 
-    pub fn seek_backward(&mut self) -> color_eyre::Result<()> {
+    pub fn seek_backward(&mut self) -> Result<()> {
         self.send_queue_event(QueueTabEvent::SeekBackward)
     }
 
-    pub fn seek_forward(&mut self) -> color_eyre::Result<()> {
+    pub fn seek_forward(&mut self) -> Result<()> {
         self.send_queue_event(QueueTabEvent::SeekForward)
     }
 
@@ -176,14 +177,14 @@ impl QueueTab {
     }
 
     /// Queue a queue event to be sent to the event receiver.
-    fn send_queue_event(&self, event: QueueTabEvent) -> color_eyre::Result<()> {
+    fn send_queue_event(&self, event: QueueTabEvent) -> Result<()> {
         let event = AppEvent::Queue(event);
         self.events.send(Event::App(event))?;
         Ok(())
     }
 
     /// Handles the key events and updates the state of [`QueueTab`].
-    pub fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
+    pub fn handle_key_event(&mut self, key_event: KeyEvent) -> Result<()> {
         let modifiers = key_event.modifiers;
         match key_event.code {
             KeyCode::Char('j') if modifiers.contains(KeyModifiers::CONTROL) => self.drag_down()?,

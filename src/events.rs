@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use color_eyre::eyre::WrapErr;
+use color_eyre::{eyre::WrapErr, Result};
 use crossterm::event::{self, Event as CrosstermEvent};
 
 use crate::tabs::queue::QueueTabEvent;
@@ -97,7 +97,7 @@ impl EventHandler {
     /// This can happen if an error occurs in the event thread. In practice.
     /// this should not happen unless there is a problem with the underlying
     /// terminal.
-    pub fn next(&self) -> color_eyre::Result<Event> {
+    pub fn next(&self) -> Result<Event> {
         Ok(self.receiver.recv()?)
     }
 
@@ -128,7 +128,7 @@ impl EventThread {
     ///
     /// This function emits tick events at a fixed rate and polls for crossterm
     /// events in between.
-    fn run(self) -> color_eyre::Result<()> {
+    fn run(self) -> Result<()> {
         let tick_interval = Duration::from_secs_f64(1.0 / TICK_FPS);
         let mut last_tick = Instant::now();
         loop {

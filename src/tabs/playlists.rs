@@ -1,5 +1,6 @@
 //! This module defines the user playlists tab for the player.
 
+use color_eyre::Result;
 use crossterm::event::{KeyCode, KeyEvent};
 use mpd::Playlist;
 use ratatui::widgets::ListState;
@@ -51,7 +52,7 @@ impl PlaylistsTab {
     }
 
     /// Handles the key events and updates the state of [`PlaylistsTab`].
-    pub fn handle_key_event(&mut self, key_event: KeyEvent) -> color_eyre::Result<()> {
+    pub fn handle_key_event(&mut self, key_event: KeyEvent) -> Result<()> {
         match key_event.code {
             // navigation
             // KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),

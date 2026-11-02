@@ -1,6 +1,7 @@
 use app::App;
 
 mod app;
+mod config;
 mod events;
 mod tabs;
 mod time_formats;

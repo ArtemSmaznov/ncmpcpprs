@@ -1,7 +1,4 @@
-use std::{
-    fmt::{self, Display},
-    time::Duration,
-};
+use std::fmt::{self, Display};
 
 use color_eyre::Result;
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
@@ -9,18 +6,13 @@ use mpd::{Client, Playlist, Song, Status};
 use ratatui::{DefaultTerminal, Frame};
 
 use crate::{
+    config::*,
     events::{AppEvent, Event, EventHandler},
     tabs::{
         playlists::PlaylistsTab,
         queue::{QueueTab, QueueTabEvent},
     },
 };
-
-const DEFAULT_HOST: &str = "localhost";
-const DEFAULT_PORT: &str = "6600";
-const DEFAULT_CROSSFADE_SEC: i64 = 5;
-const SEEK_TIME: Duration = Duration::from_secs(5);
-const VOLUME_STEP: i8 = 1;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) enum Tab {

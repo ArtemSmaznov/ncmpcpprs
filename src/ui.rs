@@ -90,7 +90,14 @@ impl<'a> Widget for &PlayerHeader<'a> {
             let title = song.title.to_owned().unwrap_or(String::from("unknown"));
             let artist = song.artist.to_owned().unwrap_or(String::from("unknown"));
 
-            header = header.title_top(Line::from(title).bold().centered());
+            header = header.title_top(
+                Line::from_iter([
+                    Span::from("──┤ ").black(),
+                    Span::from(title).bold(),
+                    Span::from(" ├──").black(),
+                ])
+                .centered(),
+            );
             album_suffixed.push(Span::from(artist).bold().yellow());
 
             if let Some((_, album)) = song.tags.iter().find(|(key, _)| key == "Album") {

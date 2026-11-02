@@ -238,7 +238,15 @@ impl Widget for &QueueTab {
             )
             .green();
 
-            let title = Cell::new(song.title.unwrap_or_default());
+            let title = Cell::new(
+                song.title.unwrap_or(
+                    song.file
+                        .split('/')
+                        .next_back()
+                        .unwrap_or(&song.file)
+                        .to_string(),
+                ),
+            );
             let album = Cell::new(
                 song.tags
                     .iter()

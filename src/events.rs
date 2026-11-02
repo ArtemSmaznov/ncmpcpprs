@@ -83,6 +83,7 @@ impl Default for EventHandler {
 }
 
 impl EventHandler {
+    /// Returns a new Event sender by cloning one from this [`EventHandler`].
     pub fn sender(&self) -> mpsc::Sender<Event> {
         self.sender.clone()
     }

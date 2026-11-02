@@ -7,12 +7,14 @@ pub(crate) struct SongInfo {
 }
 
 impl SongInfo {
+    /// Constructs a new instance of [`SongInfo`].
     pub fn _new(song: &Song) -> Self {
         Self {
             song: song.to_owned(),
         }
     }
 
+    /// Returns the current [`Song`].
     pub fn song(&self) -> &Song {
         &self.song
     }

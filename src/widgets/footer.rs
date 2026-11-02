@@ -29,18 +29,22 @@ impl PlayerFooter {
         }
     }
 
+    /// Returns the playback [`State`].
     pub fn state(&self) -> &State {
         &self.state
     }
 
+    /// Returns the elapsed [`Duration`] of the currently playing [`Song`].
     pub fn elapsed(&self) -> Duration {
         self.elapsed
     }
 
+    /// Returns the total [`Duration`] of the currently playing [`Song`].
     pub fn duration(&self) -> Duration {
         self.duration
     }
 
+    /// Returns the playback error.
     pub fn error(&self) -> Option<&str> {
         self.error.as_deref()
     }

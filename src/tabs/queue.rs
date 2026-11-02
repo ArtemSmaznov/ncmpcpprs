@@ -54,24 +54,101 @@ impl QueueTab {
         }
     }
 
+    /// Returns the current song or `None` if no song is loaded.
     pub fn current_song(&self) -> Option<&Song> {
         self.current_song.as_ref()
     }
 
+    /// Returns the current queue of [`Song`]s.
     pub fn queue(&self) -> &[Song] {
         &self.queue
     }
 
+    /// Returns the position of the currently selected [`Song`].
     pub fn selected(&self) -> Option<usize> {
         self.state.selected()
     }
 
+    /// Returns the [`TableState`] for the [`QueueTab`].
     pub fn state(&self) -> TableState {
         self.state
     }
 
+    /// Sets the current [`Song`] in the queue.
+    pub fn set_current(&mut self, current: Option<&Song>) {
+        self.current_song = current.cloned();
+    }
+
+    /// Sets the current queue of [`Songs`].
+    pub fn set_queue(&mut self, queue: &[Song]) {
+        self.queue = queue.into();
+    }
+
+    /// Play currently selected [`Song`].
+    fn play(&mut self) -> Result<()> {
+        match self.selected() {
+            Some(position) if position > 0 => {
+                let event = QueueTabEvent::PlaySong(position as u32);
+                self.send_queue_event(event)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Remove currently selected [`Song`] from queue.
+    fn remove(&mut self) -> Result<()> {
+        match self.selected() {
+            Some(position) => {
+                let event = QueueTabEvent::RemoveSongFromQueue(position as u32);
+                self.send_queue_event(event)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Rewind the current [`Song`].
+    fn seek_backward(&mut self) -> Result<()> {
+        self.send_queue_event(QueueTabEvent::SeekBackward)
+    }
+
+    /// Fast-forward the current [`Song`].
+    fn seek_forward(&mut self) -> Result<()> {
+        self.send_queue_event(QueueTabEvent::SeekForward)
+    }
+
+    /// Move the selected [`Song`] up in the queue.
+    fn drag_up(&mut self) -> Result<()> {
+        if let Some(position) = self.selected() {
+            let event = QueueTabEvent::DragUp(position as u32);
+            self.send_queue_event(event)?;
+            self.prev();
+        }
+        Ok(())
+    }
+
+    /// Move the selected [`Song`] down in the queue.
+    fn drag_down(&mut self) -> Result<()> {
+        if let Some(position) = self.selected() {
+            let event = QueueTabEvent::DragDown(position as u32);
+            self.send_queue_event(event)?;
+            self.next();
+        }
+        Ok(())
+    }
+
+    /// Jump to current track in the queue.
+    fn jump_to_current(&mut self) {
+        let position = match &self.current_song {
+            Some(song) => song.place.map(|place| place.pos as usize),
+            None => None,
+        };
+        self.state.select(position)
+    }
+
     /// Select previous track in the queue.
-    pub fn prev(&mut self) {
+    // FIXME handle offset as well to avoid the table keeping the selected track
+    // at the bottom.
+    fn prev(&mut self) {
         match self.state.selected() {
             Some(_) => self.state.select_previous(),
             None => {
@@ -82,7 +159,7 @@ impl QueueTab {
     }
 
     /// Select next track in the queue.
-    pub fn next(&mut self) {
+    fn next(&mut self) {
         match self.state.selected() {
             Some(position) => {
                 if position < self.queue.len().saturating_sub(1) {
@@ -94,52 +171,6 @@ impl QueueTab {
                 self.state.select_next();
             }
         };
-    }
-
-    pub fn drag_down(&mut self) -> Result<()> {
-        if let Some(position) = self.selected() {
-            let event = QueueTabEvent::DragDown(position as u32);
-            self.send_queue_event(event)?;
-            self.next();
-        }
-        Ok(())
-    }
-
-    pub fn drag_up(&mut self) -> Result<()> {
-        if let Some(position) = self.selected() {
-            let event = QueueTabEvent::DragUp(position as u32);
-            self.send_queue_event(event)?;
-            self.prev();
-        }
-        Ok(())
-    }
-
-    pub fn play(&mut self) -> Result<()> {
-        match self.selected() {
-            Some(position) if position > 0 => {
-                let event = QueueTabEvent::PlaySong(position as u32);
-                self.send_queue_event(event)
-            }
-            _ => Ok(()),
-        }
-    }
-
-    pub fn remove(&mut self) -> Result<()> {
-        match self.selected() {
-            Some(position) => {
-                let event = QueueTabEvent::RemoveSongFromQueue(position as u32);
-                self.send_queue_event(event)
-            }
-            _ => Ok(()),
-        }
-    }
-
-    pub fn seek_backward(&mut self) -> Result<()> {
-        self.send_queue_event(QueueTabEvent::SeekBackward)
-    }
-
-    pub fn seek_forward(&mut self) -> Result<()> {
-        self.send_queue_event(QueueTabEvent::SeekForward)
     }
 
     /// Select first track in the queue.
@@ -154,24 +185,10 @@ impl QueueTab {
         // TODO make sure the table is rendered at this point
         // self.state.select_last();
     }
+}
 
-    /// Jump to current track in the queue.
-    pub fn jump_to_current(&mut self) {
-        let position = match &self.current_song {
-            Some(song) => song.place.map(|place| place.pos as usize),
-            None => None,
-        };
-        self.state.select(position)
-    }
-
-    pub fn set_current(&mut self, current: Option<&Song>) {
-        self.current_song = current.cloned();
-    }
-
-    pub fn set_queue(&mut self, queue: &[Song]) {
-        self.queue = queue.into();
-    }
-
+impl QueueTab {
+    /// Sets the producer for the global [`EventHandler`].
     pub fn add_event_sender(&mut self, events: mpsc::Sender<Event>) {
         self.events = events;
     }

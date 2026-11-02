@@ -12,6 +12,7 @@ impl<'a> Modeline<'a> {
         Self { line }
     }
 
+    /// Returns the content of the [`Modeline`].
     pub fn line(&self) -> &Line<'a> {
         &self.line
     }

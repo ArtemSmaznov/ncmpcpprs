@@ -22,21 +22,6 @@ const DEFAULT_CROSSFADE_SEC: i64 = 5;
 const SEEK_TIME: Duration = Duration::from_secs(5);
 const VOLUME_STEP: i8 = 1;
 
-/// Application.
-#[derive(Debug, Default)]
-pub(crate) struct App {
-    mpd: Client,
-    status: Status,
-    current_song: Option<Song>,
-    queue: Vec<Song>,
-    playlists: Vec<Playlist>,
-    tab: Tab,
-    queue_tab: QueueTab,
-    playlists_tab: PlaylistsTab,
-    events: EventHandler,
-    quit: bool,
-}
-
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) enum Tab {
     #[default]
@@ -54,6 +39,21 @@ impl Display for Tab {
     }
 }
 
+/// Application.
+#[derive(Debug, Default)]
+pub(crate) struct App {
+    mpd: Client,
+    status: Status,
+    current_song: Option<Song>,
+    queue: Vec<Song>,
+    playlists: Vec<Playlist>,
+    tab: Tab,
+    queue_tab: QueueTab,
+    playlists_tab: PlaylistsTab,
+    events: EventHandler,
+    quit: bool,
+}
+
 impl App {
     /// Constructs a new instance of [`App`].
     pub fn new() -> Self {
@@ -69,10 +69,10 @@ impl App {
             Ok(connection) => connection,
             Err(e) => panic!("Failed to connect to MPD: {}", e),
         };
-        self.pull_status();
-        self.pull_current_song();
-        self.pull_queue();
-        self.pull_playlists();
+        self.set_status();
+        self.set_current_song();
+        self.set_queue();
+        self.set_playlists();
         self.events.send(AppEvent::QueueTab);
     }
 
@@ -82,45 +82,67 @@ impl App {
     /// with any logic that needs to be updated at a fixed frame rate e.g.
     /// polling a server, updating an animation.
     fn tick(&mut self) {
-        self.pull_status();
-        self.pull_current_song();
+        self.set_status();
+        self.set_current_song();
     }
 
+    /// Returns the current queue of [`Song`]s.
     pub fn _queue(&self) -> &[Song] {
         &self.queue
     }
 
+    /// Returns the list of user [`Playlist`]s.
     pub fn _playlists(&self) -> &[Playlist] {
         &self.playlists
     }
 
+    /// Returns the current [`Tab`].
     pub fn tab(&self) -> &Tab {
         &self.tab
     }
 
+    /// Returns the [`Status`] of the [`MPD`] playback.
+    ///
+    /// Includes global parameters, such as `volume`, `playback state`, `flags`,
+    /// information about `current song`, etc.
     pub fn status(&self) -> &Status {
         &self.status
     }
 
+    /// Returns the current song or `None` if no song is loaded.
     pub fn current_song(&self) -> Option<&Song> {
         self.current_song.as_ref()
     }
 
-    fn pull_status(&mut self) {
+    /// Returns the [`QueueTab`].
+    pub fn queue_tab(&self) -> &QueueTab {
+        &self.queue_tab
+    }
+
+    /// Returns the [`PlaylistsTab`].
+    pub fn playlists_tab(&self) -> &PlaylistsTab {
+        &self.playlists_tab
+    }
+
+    /// Updates the [`Status`] from the [`MPD`] connection.
+    fn set_status(&mut self) {
         self.status = self.mpd.status().expect("Failed to pull status");
     }
 
-    fn pull_current_song(&mut self) {
+    /// Updates the current [`Song`] from the [`MPD`] connection.
+    fn set_current_song(&mut self) {
         self.current_song = self.mpd.currentsong().unwrap_or(None);
         self.queue_tab.set_current(self.current_song.as_ref());
     }
 
-    fn pull_queue(&mut self) {
+    /// Updates the current queue from the [`MPD`] connection.
+    fn set_queue(&mut self) {
         self.queue = self.mpd.queue().unwrap_or_default();
         self.queue_tab.set_queue(self.queue.as_ref());
     }
 
-    fn pull_playlists(&mut self) {
+    /// Updates user [`Playlist`]s from the [`MPD`] connection.
+    fn set_playlists(&mut self) {
         self.playlists = self.mpd.playlists().unwrap_or_default();
         self.playlists_tab.set_playlists(self.playlists.as_ref());
     }
@@ -130,38 +152,9 @@ impl App {
         self.quit = true;
     }
 
-    pub fn switch_tab(&mut self, tab: Tab) {
+    /// Switch to a different player [`Tab`].
+    fn switch_tab(&mut self, tab: Tab) {
         self.tab = tab;
-    }
-
-    pub fn play_song(&mut self, position: u32) -> Result<(), mpd::error::Error> {
-        self.mpd.switch(position)
-    }
-
-    pub fn seek_backward(&mut self) -> Result<(), mpd::error::Error> {
-        let (position, _) = self.status.time.unwrap_or_default();
-        let position = position.saturating_sub(SEEK_TIME);
-        self.mpd.rewind(position)
-    }
-
-    pub fn seek_forward(&mut self) -> Result<(), mpd::error::Error> {
-        let (position, _) = self.status.time.unwrap_or_default();
-        let position = position.saturating_add(SEEK_TIME);
-        self.mpd.rewind(position)
-    }
-
-    pub fn remove_song_from_queue(&mut self, position: u32) -> Result<(), mpd::error::Error> {
-        self.mpd.delete(position)
-    }
-
-    pub fn drag_up(&mut self, position: u32) -> Result<(), mpd::error::Error> {
-        let prev_position = position.saturating_sub(1) as usize;
-        self.mpd.shift(position, prev_position).or(Ok(()))
-    }
-
-    pub fn drag_down(&mut self, position: u32) -> Result<(), mpd::error::Error> {
-        let next_position = position.saturating_add(1) as usize;
-        self.mpd.shift(position, next_position).or(Ok(()))
     }
 
     /// Toggle between playing and pausing music.
@@ -211,24 +204,52 @@ impl App {
         };
     }
 
-    pub fn queue_tab(&self) -> &QueueTab {
-        &self.queue_tab
-    }
-
-    pub fn playlists_tab(&self) -> &PlaylistsTab {
-        &self.playlists_tab
-    }
-
     /// Increase the volume.
-    pub fn volume_up(&mut self) -> Result<(), mpd::error::Error> {
+    fn volume_up(&mut self) -> Result<(), mpd::error::Error> {
         let volume = self.status.volume;
         self.mpd.volume(volume.saturating_add(VOLUME_STEP))
     }
 
     /// Decrease the volume.
-    pub fn volume_down(&mut self) -> Result<(), mpd::error::Error> {
+    fn volume_down(&mut self) -> Result<(), mpd::error::Error> {
         let volume = self.status.volume;
         self.mpd.volume(volume.saturating_sub(VOLUME_STEP))
+    }
+
+    /// Play the [`Song`] at a given position in the queue.
+    fn play_song(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+        self.mpd.switch(position)
+    }
+
+    /// Remove currently selected [`Song`] from queue.
+    fn remove_song_from_queue(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+        self.mpd.delete(position)
+    }
+
+    /// Rewind the current [`Song`].
+    fn seek_backward(&mut self) -> Result<(), mpd::error::Error> {
+        let (position, _) = self.status.time.unwrap_or_default();
+        let position = position.saturating_sub(SEEK_TIME);
+        self.mpd.rewind(position)
+    }
+
+    /// Fast-forward the current [`Song`].
+    fn seek_forward(&mut self) -> Result<(), mpd::error::Error> {
+        let (position, _) = self.status.time.unwrap_or_default();
+        let position = position.saturating_add(SEEK_TIME);
+        self.mpd.rewind(position)
+    }
+
+    /// Move the selected [`Song`] up in the queue.
+    fn drag_up(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+        let prev_position = position.saturating_sub(1) as usize;
+        self.mpd.shift(position, prev_position).or(Ok(()))
+    }
+
+    /// Move the selected [`Song`] down in the queue.
+    fn drag_down(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+        let next_position = position.saturating_add(1) as usize;
+        self.mpd.shift(position, next_position).or(Ok(()))
     }
 }
 
@@ -285,7 +306,7 @@ impl App {
             QueueTabEvent::SeekForward => self.seek_forward()?,
             QueueTabEvent::RemoveSongFromQueue(position) => {
                 self.remove_song_from_queue(position)?;
-                self.pull_queue();
+                self.set_queue();
 
                 // ensure selection does not end up outside of queue when
                 // removing last item
@@ -298,11 +319,11 @@ impl App {
             }
             QueueTabEvent::DragUp(position) => {
                 self.drag_up(position)?;
-                self.pull_queue();
+                self.set_queue();
             }
             QueueTabEvent::DragDown(position) => {
                 self.drag_down(position)?;
-                self.pull_queue();
+                self.set_queue();
             }
         }
         Ok(())

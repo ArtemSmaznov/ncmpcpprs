@@ -34,18 +34,22 @@ impl<'a> PlayerHeader<'a> {
         }
     }
 
+    /// Returns the currently selected [`Tab`].
     pub fn tab(&self) -> &Tab {
         self.tab
     }
 
+    /// Returns the playback [`State`].
     pub fn state(&self) -> &State {
         &self.state
     }
 
+    /// Returns the current song or `None` if no song is loaded.
     pub fn current_song(&self) -> Option<&Song> {
         self.current_song.as_ref()
     }
 
+    /// Returns the currently set volume.
     pub fn volume(&self) -> i8 {
         self.volume
     }

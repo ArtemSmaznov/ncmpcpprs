@@ -10,6 +10,7 @@ use ratatui::widgets::ListState;
 pub(crate) struct PlaylistsTab {
     playlists: Vec<Playlist>,
     state: ListState,
+    tracks_state: ListState,
 }
 
 impl PlaylistsTab {
@@ -18,6 +19,7 @@ impl PlaylistsTab {
         Self {
             playlists: playlists.into(),
             state: Default::default(),
+            tracks_state: Default::default(),
         }
     }
 
@@ -27,6 +29,14 @@ impl PlaylistsTab {
 
     pub fn state(&self) -> ListState {
         self.state
+    }
+
+    pub fn tracks_state(&self) -> ListState {
+        self.tracks_state
+    }
+
+    pub fn songs(&self) -> &[&str] {
+        &["track 1", "track 2", "track 3"]
     }
 
     /// Select previous track in the queue.

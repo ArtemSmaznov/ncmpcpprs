@@ -291,14 +291,29 @@ impl Widget for &PlaylistsTab {
         // modeline
 
         let count = self.playlists().len();
+        let tracks = self.songs().len();
 
         let mut line = Line::from(count.to_span().bold());
         line.push_span(" playlists");
+        if tracks > 0 {
+            line.push_span(" | ");
+            line.push_span("tracks: ".bold());
+            line.push_span(tracks.to_span());
+        }
 
         Modeline::from(line).render(modeline_area, buf);
 
         // main body
 
+        let layout = Layout::horizontal([Constraint::Fill(1), Constraint::Fill(2)]);
+        let [playlists_area, tracks_area] = layout.areas(body_area);
+
+        // playlists
+
+        let layout = Layout::vertical([Constraint::Max(2), Constraint::Fill(1)]);
+        let [header_area, playlists_area] = layout.areas(playlists_area);
+
+        Widget::render(Line::from("Playlists").bold().yellow(), header_area, buf);
         StatefulWidget::render(
             List::new(
                 self.playlists()
@@ -308,9 +323,29 @@ impl Widget for &PlaylistsTab {
                     .collect::<Vec<_>>(),
             )
             .highlight_style(Style::new().reversed()),
-            body_area,
+            playlists_area,
             buf,
             &mut self.state(),
+        );
+
+        // tracks
+
+        let layout = Layout::vertical([Constraint::Max(2), Constraint::Fill(1)]);
+        let [header_area, tracks_area] = layout.areas(tracks_area);
+
+        Widget::render(Line::from("Tracks").bold().yellow(), header_area, buf);
+        StatefulWidget::render(
+            List::new(
+                self.songs()
+                    .to_owned()
+                    .into_iter()
+                    .map(|song| Text::from(song).yellow())
+                    .collect::<Vec<_>>(),
+            )
+            .highlight_style(Style::new().reversed()),
+            tracks_area,
+            buf,
+            &mut self.tracks_state(),
         );
     }
 }

@@ -12,8 +12,19 @@ impl<'a> Modeline<'a> {
         Self { line }
     }
 
-    /// Returns the content of the [`Modeline`].
+    /// Returns the content [`Line`] of the [`Modeline`].
     pub fn line(&self) -> &Line<'a> {
         &self.line
+    }
+}
+
+#[cfg(test)]
+mod getters {
+    use super::*;
+
+    #[test]
+    fn line() {
+        let modeline = Modeline::from(Line::from("content"));
+        assert_eq!(*modeline.line(), Line::from("content"))
     }
 }

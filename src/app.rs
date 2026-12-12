@@ -40,6 +40,7 @@ pub(crate) struct App {
     queue: Vec<Song>,
     playlists: Vec<Playlist>,
     tab: Tab,
+    last_tab: Option<Tab>,
     queue_tab: QueueTab,
     playlists_tab: PlaylistsTab,
     events: EventHandler,
@@ -146,7 +147,15 @@ impl App {
 
     /// Switch to a different player [`Tab`].
     fn switch_tab(&mut self, tab: Tab) {
+        self.last_tab = Some(self.tab);
         self.tab = tab;
+    }
+
+    /// Toggle between current and last [`Tab`]s.
+    fn toggle_last_tab(&mut self) {
+        if let Some(last_tab) = self.last_tab {
+            self.switch_tab(last_tab);
+        };
     }
 
     /// Toggle between playing and pausing music.
@@ -272,6 +281,7 @@ impl App {
                 // quit
                 AppEvent::Quit => self.quit(),
                 // switch tabs
+                AppEvent::ToggleLastTab => self.toggle_last_tab(),
                 AppEvent::QueueTab => self.switch_tab(Tab::Queue),
                 AppEvent::PlaylistsTab => self.switch_tab(Tab::Playlists),
                 // tab events
@@ -327,6 +337,7 @@ impl App {
             // quit
             KeyCode::Char('q') => self.events.send(AppEvent::Quit),
             // switch tabs
+            KeyCode::Tab => self.events.send(AppEvent::ToggleLastTab),
             KeyCode::Char('1') => self.events.send(AppEvent::QueueTab),
             KeyCode::Char('5') => self.events.send(AppEvent::PlaylistsTab),
             // playback

@@ -38,6 +38,8 @@ pub(crate) enum Event {
 pub(crate) enum AppEvent {
     /// Quit the application.
     Quit,
+    /// Toggle between current and last tabs.
+    ToggleLastTab,
     /// Switch to Queue tab.
     QueueTab,
     /// Switch to Playlists tab.

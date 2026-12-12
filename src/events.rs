@@ -58,6 +58,8 @@ pub(crate) enum AppEvent {
     ToggleConsume,
     /// Toggle `cross fade`, flag `x`.
     ToggleCrossfade,
+    /// Play current song from the beginning.
+    PlayFromBeginning,
     /// Increase the volume.
     VolumeUp,
     /// Decrease the volume.

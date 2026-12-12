@@ -205,6 +205,27 @@ impl App {
         };
     }
 
+    /// Rewind the current [`Song`].
+    fn seek_backward(&mut self) -> Result<(), mpd::error::Error> {
+        let (position, _) = self.status.time.unwrap_or_default();
+        let position = position.saturating_sub(SEEK_TIME);
+        self.mpd.rewind(position)
+    }
+
+    /// Fast-forward the current [`Song`].
+    fn seek_forward(&mut self) -> Result<(), mpd::error::Error> {
+        let (position, _) = self.status.time.unwrap_or_default();
+        let position = position.saturating_add(SEEK_TIME);
+        self.mpd.rewind(position)
+    }
+
+    /// Play current [`Song`] from the beginning.
+    fn play_from_beginning(&mut self) {
+        if self.mpd.rewind(0).is_ok() {
+            self.mpd.play().expect("Failed to play song")
+        };
+    }
+
     /// Increase the volume.
     fn volume_up(&mut self) -> Result<(), mpd::error::Error> {
         let volume = self.status.volume;
@@ -225,20 +246,6 @@ impl App {
     /// Remove currently selected [`Song`] from queue.
     fn remove_song_from_queue(&mut self, position: u32) -> Result<(), mpd::error::Error> {
         self.mpd.delete(position)
-    }
-
-    /// Rewind the current [`Song`].
-    fn seek_backward(&mut self) -> Result<(), mpd::error::Error> {
-        let (position, _) = self.status.time.unwrap_or_default();
-        let position = position.saturating_sub(SEEK_TIME);
-        self.mpd.rewind(position)
-    }
-
-    /// Fast-forward the current [`Song`].
-    fn seek_forward(&mut self) -> Result<(), mpd::error::Error> {
-        let (position, _) = self.status.time.unwrap_or_default();
-        let position = position.saturating_add(SEEK_TIME);
-        self.mpd.rewind(position)
     }
 
     /// Move the selected [`Song`] up in the queue.
@@ -293,6 +300,7 @@ impl App {
                 AppEvent::ToggleSingle => self.toggle_single(),
                 AppEvent::ToggleConsume => self.toggle_consume(),
                 AppEvent::ToggleCrossfade => self.toggle_crossfade(),
+                AppEvent::PlayFromBeginning => self.play_from_beginning(),
                 AppEvent::VolumeUp => self.volume_up()?,
                 AppEvent::VolumeDown => self.volume_down()?,
             },
@@ -347,6 +355,7 @@ impl App {
             KeyCode::Char('s') => self.events.send(AppEvent::ToggleSingle),
             KeyCode::Char('c') => self.events.send(AppEvent::ToggleConsume),
             KeyCode::Char('x') => self.events.send(AppEvent::ToggleCrossfade),
+            KeyCode::Backspace => self.events.send(AppEvent::PlayFromBeginning),
             // volume
             KeyCode::Char('-') => self.events.send(AppEvent::VolumeDown),
             KeyCode::Char('=') => self.events.send(AppEvent::VolumeUp),

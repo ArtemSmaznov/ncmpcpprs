@@ -1,25 +1,43 @@
 //! This module defines the user playlists tab for the player.
 
+use std::sync::mpsc;
+
 use color_eyre::Result;
 use crossterm::event::{KeyCode, KeyEvent};
 use mpd::Playlist;
 use ratatui::widgets::ListState;
 
+use crate::events::Event;
+
 /// Playlists editor
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct PlaylistsTab {
     playlists: Vec<Playlist>,
     state: ListState,
     tracks_state: ListState,
+    events: mpsc::Sender<Event>,
+}
+
+impl Default for PlaylistsTab {
+    fn default() -> Self {
+        let (sender, _) = mpsc::channel();
+        Self {
+            playlists: Default::default(),
+            state: Default::default(),
+            tracks_state: Default::default(),
+            events: sender,
+        }
+    }
 }
 
 impl PlaylistsTab {
     /// Constructs a new instance of [`PlaylistsTab`].
-    pub fn _new(playlists: &[Playlist]) -> Self {
+    pub fn _new(playlists: &[Playlist], events: mpsc::Sender<Event>) -> Self {
         Self {
             playlists: playlists.into(),
             state: Default::default(),
             tracks_state: Default::default(),
+            events,
         }
     }
 
@@ -39,7 +57,7 @@ impl PlaylistsTab {
         &["track 1", "track 2", "track 3"]
     }
 
-    /// Select previous track in the queue.
+    /// Select previous playlist in the queue.
     pub fn prev(&mut self) {
         let position = match self.state.selected() {
             Some(position) => position.saturating_sub(1),
@@ -48,7 +66,7 @@ impl PlaylistsTab {
         self.state.select(Some(position))
     }
 
-    /// Select next track in the queue.
+    /// Select next playlist in the queue.
     pub fn next(&mut self) {
         let position = match self.state.selected() {
             Some(position) => position.saturating_add(1),
@@ -74,5 +92,12 @@ impl PlaylistsTab {
             _ => {}
         }
         Ok(())
+    }
+}
+
+impl PlaylistsTab {
+    /// Sets the producer for the global [`EventHandler`].
+    pub fn add_event_sender(&mut self, events: mpsc::Sender<Event>) {
+        self.events = events;
     }
 }

@@ -133,7 +133,7 @@ impl App {
     /// Updates the current queue from the [`MPD`] connection.
     fn set_queue(&mut self) {
         self.queue = self.mpd.queue().unwrap_or_default();
-        self.queue_tab.set_queue(self.queue.as_ref());
+        self.queue_tab.load_queue(self.queue.as_ref());
     }
 
     /// Updates user [`Playlist`]s from the [`MPD`] connection.
@@ -245,21 +245,62 @@ impl App {
         self.mpd.switch(position)
     }
 
-    /// Remove currently selected [`Song`] from queue.
-    fn remove_song_from_queue(&mut self, position: u32) -> Result<(), mpd::error::Error> {
-        self.mpd.delete(position)
+    /// Remove selected [`Song`]s from queue.
+    fn remove_songs_from_queue(
+        &mut self,
+        mut selection: Vec<usize>,
+    ) -> Result<(), mpd::error::Error> {
+        selection.sort();
+        selection.reverse();
+        for position in selection {
+            self.mpd.delete(position as u32)?
+        }
+        Ok(())
     }
 
-    /// Move the selected [`Song`] up in the queue.
+    /// Move the focused [`Song`] up in the queue.
     fn drag_up(&mut self, position: u32) -> Result<(), mpd::error::Error> {
         let prev_position = position.saturating_sub(1) as usize;
         self.mpd.shift(position, prev_position).or(Ok(()))
     }
 
-    /// Move the selected [`Song`] down in the queue.
+    /// Move the focused or selected [`Song`]s up in the queue.
+    fn drag_up_selection(&mut self, mut selection: Vec<usize>) -> Result<(), mpd::error::Error> {
+        selection.sort();
+        for index in selection {
+            let to = index.saturating_sub(1);
+            if index == 0 {
+                break;
+            }
+            self.queue_tab.deselect(index);
+            self.mpd.shift(index as u32, to)?;
+            self.queue_tab.select(to);
+            self.queue_tab.move_focus(to);
+        }
+        Ok(())
+    }
+
+    /// Move the focused [`Song`] down in the queue.
     fn drag_down(&mut self, position: u32) -> Result<(), mpd::error::Error> {
         let next_position = position.saturating_add(1) as usize;
         self.mpd.shift(position, next_position).or(Ok(()))
+    }
+
+    /// Move the focused or selected [`Song`]s down in the queue.
+    fn drag_down_selection(&mut self, mut selection: Vec<usize>) -> Result<(), mpd::error::Error> {
+        selection.sort();
+        selection.reverse();
+        for index in selection {
+            let to = index.saturating_add(1);
+            if to == self.queue.len() {
+                break;
+            }
+            self.queue_tab.deselect(index);
+            self.mpd.shift(index as u32, to)?;
+            self.queue_tab.select(to);
+            self.queue_tab.move_focus(to);
+        }
+        Ok(())
     }
 }
 
@@ -316,13 +357,13 @@ impl App {
             QueueTabEvent::PlaySong(position) => self.play_song(position)?,
             QueueTabEvent::SeekBackward => self.seek_backward()?,
             QueueTabEvent::SeekForward => self.seek_forward()?,
-            QueueTabEvent::RemoveSongFromQueue(position) => {
-                self.remove_song_from_queue(position)?;
+            QueueTabEvent::RemoveSongsFromQueue(selection) => {
+                self.remove_songs_from_queue(selection)?;
                 self.set_queue();
 
                 // ensure selection does not end up outside of queue when
                 // removing last item
-                match self.queue_tab.selected() {
+                match self.queue_tab.focused() {
                     Some(position) if position >= self.queue_tab.queue().len() => {
                         self.queue_tab.last();
                     }
@@ -333,8 +374,16 @@ impl App {
                 self.drag_up(position)?;
                 self.set_queue();
             }
+            QueueTabEvent::DragUpSelection(selection) => {
+                self.drag_up_selection(selection)?;
+                self.set_queue();
+            }
             QueueTabEvent::DragDown(position) => {
                 self.drag_down(position)?;
+                self.set_queue();
+            }
+            QueueTabEvent::DragDownSelection(selection) => {
+                self.drag_down_selection(selection)?;
                 self.set_queue();
             }
         }

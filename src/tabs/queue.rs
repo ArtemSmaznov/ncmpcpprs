@@ -9,6 +9,8 @@ use ratatui::widgets::TableState;
 
 use crate::events::{AppEvent, Event};
 
+use super::Mode;
+
 /// Queue tab events.
 #[derive(Clone, Debug)]
 pub(crate) enum QueueTabEvent {
@@ -16,10 +18,12 @@ pub(crate) enum QueueTabEvent {
     PlaySong(u32),
     SeekForward,
     SeekBackward,
-    /// Remove currently selected song from queue.
-    RemoveSongFromQueue(u32),
+    /// Remove focused or selected [`Song`]s from queue.
+    RemoveSongsFromQueue(Vec<usize>),
     DragUp(u32),
+    DragUpSelection(Vec<usize>),
     DragDown(u32),
+    DragDownSelection(Vec<usize>),
 }
 
 /// Current playing queue.
@@ -27,8 +31,10 @@ pub(crate) enum QueueTabEvent {
 pub(crate) struct QueueTab {
     current_song: Option<Song>,
     queue: Vec<Song>,
+    selection: Vec<usize>,
     events: mpsc::Sender<Event>,
     state: TableState,
+    mode: Mode,
 }
 
 impl Default for QueueTab {
@@ -37,8 +43,10 @@ impl Default for QueueTab {
         Self {
             current_song: Default::default(),
             queue: Default::default(),
+            selection: Vec::new(),
             events: sender,
             state: Default::default(),
+            mode: Default::default(),
         }
     }
 }
@@ -49,29 +57,176 @@ impl QueueTab {
         Self {
             current_song: current.cloned(),
             queue: queue.into(),
+            selection: Vec::new(),
             events,
             state: Default::default(),
+            mode: Default::default(),
         }
     }
 
-    /// Returns the current song or `None` if no song is loaded.
+    /// Returns the currently playing [`Song`].
     pub fn current_song(&self) -> Option<&Song> {
         self.current_song.as_ref()
     }
 
-    /// Returns the current queue of [`Song`]s.
+    /// Returns a list of [`Song`]s in the current queue.
     pub fn queue(&self) -> &[Song] {
         &self.queue
     }
 
-    /// Returns the position of the currently selected [`Song`].
-    pub fn selected(&self) -> Option<usize> {
+    /// Returns the position of the [`Song`] under cursor.
+    pub fn focused(&self) -> Option<usize> {
         self.state.selected()
     }
 
+    /// Selects a given position in the queue.
+    pub fn select(&mut self, index: usize) {
+        if !self.selection.contains(&index) {
+            self.selection.push(index);
+        }
+    }
+
+    /// Selects focused position in the queue.
+    pub fn select_focused(&mut self) {
+        if let Some(index) = self.focused() {
+            self.select(index);
+        }
+    }
+
+    /// Toggles selection of focused position in the queue.
+    pub fn toggle_focused_selection(&mut self) {
+        if let Some(focus) = self.focused() {
+            match self.selection.contains(&focus) {
+                true => self.deselect_focused(),
+                false => self.select_focused(),
+            }
+        }
+    }
+
+    /// Toggles selection of current position and moves focus to next track in the queue.
+    pub fn toggle_select_next(&mut self) {
+        self.toggle_focused_selection();
+        self.next();
+    }
+
+    /// Toggles selection of current position and moves focus to previous track in the queue.
+    pub fn toggle_select_prev(&mut self) {
+        self.toggle_focused_selection();
+        self.prev();
+    }
+
+    /// Selects the [`Album`] around cursor position.
+    pub fn select_album(&mut self) {
+        if let Some(current_position) = &self.focused() {
+            let default = (String::new(), String::new());
+            let song = &self.queue[*current_position];
+            let (_, current_album) = song
+                .tags
+                .iter()
+                .find(|(key, _)| key == "Album")
+                .unwrap_or(&default);
+
+            let mut new_selection: Vec<usize> = Vec::new();
+
+            if let Some(index) = self.focused() {
+                for index in (0..index).rev() {
+                    if let Some(song) = self.queue.get(index) {
+                        let (_, album) = song
+                            .tags
+                            .iter()
+                            .find(|(key, _)| key == "Album")
+                            .unwrap_or(&default);
+
+                        match album == current_album {
+                            true => new_selection.push(index),
+                            false => break,
+                        }
+                    }
+                }
+                for index in index..self.queue.len() {
+                    if let Some(song) = self.queue.get(index) {
+                        let (_, album) = song
+                            .tags
+                            .iter()
+                            .find(|(key, _)| key == "Album")
+                            .unwrap_or(&default);
+
+                        match album == current_album {
+                            true => new_selection.push(index),
+                            false => break,
+                        }
+                    }
+                }
+            }
+
+            for index in new_selection {
+                self.select(index);
+            }
+        }
+    }
+
+    /// Selects the whole queue.
+    pub fn select_all(&mut self) {
+        self.selection = (0..self.queue.len()).collect();
+    }
+
+    /// Deselects a given position in the queue.
+    pub fn deselect(&mut self, index: usize) {
+        if let Some(i) = self.selection.iter().position(|p| *p == index) {
+            self.selection.swap_remove(i);
+        }
+    }
+
+    /// Deselects focused position in the queue.
+    pub fn deselect_focused(&mut self) {
+        if let Some(index) = self.focused() {
+            self.deselect(index);
+        }
+    }
+
+    /// Clears selection.
+    pub fn clear_selection(&mut self) {
+        self.selection.clear();
+    }
+
+    /// Reverses selection.
+    pub fn reverse_selection(&mut self) {
+        for index in 0..self.queue.len() {
+            match self.selection.contains(&index) {
+                true => self.deselect(index),
+                false => self.select(index),
+            }
+        }
+    }
+
+    /// Returns a list of selected positions.
+    pub fn selection(&self) -> &[usize] {
+        &self.selection
+    }
+
+    /// Checks if a given position in the queue is selected.
+    pub fn is_selected(&self, index: usize) -> bool {
+        self.selection.contains(&index)
+    }
+
     /// Returns the [`TableState`] for the [`QueueTab`].
-    pub fn state(&self) -> TableState {
+    pub fn table_state(&self) -> TableState {
         self.state
+    }
+
+    /// Returns currently active [`Mode`].
+    pub fn _mode(&self) -> Mode {
+        self.mode
+    }
+
+    /// Enters a given [`Mode`].
+    pub fn enter_mode(&mut self, mode: Mode) {
+        self.mode = mode;
+    }
+
+    /// Resets [`Mode`] back to default.
+    pub fn reset_mode(&mut self) {
+        self.mode = Mode::default();
     }
 
     /// Sets the current [`Song`] in the queue.
@@ -79,14 +234,17 @@ impl QueueTab {
         self.current_song = current.cloned();
     }
 
-    /// Sets the current queue of [`Songs`].
-    pub fn set_queue(&mut self, queue: &[Song]) {
+    /// Loads a list of [`Songs`] to the current queue.
+    pub fn load_queue(&mut self, queue: &[Song]) {
         self.queue = queue.into();
+        if self.state.selected().is_none() {
+            self.jump_to_current()
+        }
     }
 
-    /// Play currently selected [`Song`].
+    /// Plays [`Song`] under cursor.
     fn play(&mut self) -> Result<()> {
-        match self.selected() {
+        match self.focused() {
             Some(position) if position > 0 => {
                 let event = QueueTabEvent::PlaySong(position as u32);
                 self.send_queue_event(event)
@@ -95,48 +253,80 @@ impl QueueTab {
         }
     }
 
-    /// Remove currently selected [`Song`] from queue.
+    /// Removes selected [`Song`]s from queue.
     fn remove(&mut self) -> Result<()> {
-        match self.selected() {
-            Some(position) => {
-                let event = QueueTabEvent::RemoveSongFromQueue(position as u32);
-                self.send_queue_event(event)
+        match self.selection.is_empty() {
+            true => {
+                if let Some(position) = self.focused() {
+                    let event = QueueTabEvent::RemoveSongsFromQueue([position].to_vec());
+                    self.send_queue_event(event)?;
+                }
+                Ok(())
             }
-            _ => Ok(()),
+            false => {
+                let event = QueueTabEvent::RemoveSongsFromQueue(self.selection.clone());
+                self.clear_selection();
+                self.send_queue_event(event)?;
+                Ok(())
+            }
         }
     }
 
-    /// Rewind the current [`Song`].
+    /// Rewinds the current [`Song`].
     fn seek_backward(&mut self) -> Result<()> {
         self.send_queue_event(QueueTabEvent::SeekBackward)
     }
 
-    /// Fast-forward the current [`Song`].
+    /// Fast-forwards the current [`Song`].
     fn seek_forward(&mut self) -> Result<()> {
         self.send_queue_event(QueueTabEvent::SeekForward)
     }
 
-    /// Move the selected [`Song`] up in the queue.
+    /// Moves [`Song`]s up in the queue.
     fn drag_up(&mut self) -> Result<()> {
-        if let Some(position) = self.selected() {
-            let event = QueueTabEvent::DragUp(position as u32);
-            self.send_queue_event(event)?;
-            self.prev();
+        match self.selection.is_empty() {
+            true => {
+                if let Some(index) = self.focused() {
+                    let event = QueueTabEvent::DragUp(index as u32);
+                    self.send_queue_event(event)?;
+                    self.prev();
+                }
+                Ok(())
+            }
+            false => {
+                let event = QueueTabEvent::DragUpSelection(self.selection.clone());
+                self.send_queue_event(event)?;
+                Ok(())
+            }
         }
-        Ok(())
     }
 
-    /// Move the selected [`Song`] down in the queue.
+    /// Moves [`Song`]s down in the queue.
     fn drag_down(&mut self) -> Result<()> {
-        if let Some(position) = self.selected() {
-            let event = QueueTabEvent::DragDown(position as u32);
-            self.send_queue_event(event)?;
-            self.next();
+        match self.selection.is_empty() {
+            true => {
+                if let Some(index) = self.focused() {
+                    let event = QueueTabEvent::DragDown(index as u32);
+                    self.send_queue_event(event)?;
+                    self.next();
+                }
+                Ok(())
+            }
+            false => {
+                let event = QueueTabEvent::DragDownSelection(self.selection.clone());
+                self.send_queue_event(event)
+            }
         }
-        Ok(())
     }
 
-    /// Jump to current track in the queue.
+    /// Moves focus to a given position in the queue.
+    pub fn move_focus(&mut self, index: usize) {
+        let max = self.queue.len();
+        let index = if index > max { max - 1 } else { index };
+        self.state.select(Some(index));
+    }
+
+    /// Jumps to current track in the queue.
     fn jump_to_current(&mut self) {
         let position = match &self.current_song {
             Some(song) => song.place.map(|place| place.pos as usize),
@@ -145,20 +335,17 @@ impl QueueTab {
         self.state.select(position)
     }
 
-    /// Select previous track in the queue.
+    /// Selects previous track in the queue.
     // FIXME handle offset as well to avoid the table keeping the selected track
     // at the bottom.
     fn prev(&mut self) {
-        match self.state.selected() {
-            Some(_) => self.state.select_previous(),
-            None => {
-                self.jump_to_current();
-                self.state.select_previous();
-            }
+        if self.state.selected().is_none() {
+            self.jump_to_current();
         };
+        self.state.select_previous();
     }
 
-    /// Select next track in the queue.
+    /// Selects next track in the queue.
     fn next(&mut self) {
         match self.state.selected() {
             Some(position) => {
@@ -173,9 +360,9 @@ impl QueueTab {
         };
     }
 
-    /// Jump to previous [`Album`] in the queue.
+    /// Jumps to previous [`Album`] in the queue.
     fn prev_album(&mut self) {
-        if let Some(current_position) = &self.selected() {
+        if let Some(current_position) = &self.focused() {
             let default = (String::new(), String::new());
             let song = &self.queue[*current_position];
             let (_, current_album) = song
@@ -206,9 +393,9 @@ impl QueueTab {
         }
     }
 
-    /// Jump to next [`Album`] in the queue.
+    /// Jumps to next [`Album`] in the queue.
     fn next_album(&mut self) {
-        if let Some(current_position) = &self.selected() {
+        if let Some(current_position) = &self.focused() {
             let default = (String::new(), String::new());
             let song = &self.queue[*current_position];
             let (_, current_album) = song
@@ -239,12 +426,12 @@ impl QueueTab {
         }
     }
 
-    /// Select first track in the queue.
+    /// Selects first track in the queue.
     pub fn first(&mut self) {
         self.state.select_first();
     }
 
-    /// Select last track in the queue.
+    /// Selects last track in the queue.
     pub fn last(&mut self) {
         let position = self.queue.len().saturating_sub(1);
         self.state.select(Some(position));
@@ -268,10 +455,20 @@ impl QueueTab {
 
     /// Handles the key events and updates the state of [`QueueTab`].
     pub fn handle_key_event(&mut self, key_event: KeyEvent) -> Result<()> {
-        let modifiers = key_event.modifiers;
+        let mods = key_event.modifiers;
+        let ctrl = mods.contains(KeyModifiers::CONTROL);
+        let alt = mods.contains(KeyModifiers::ALT);
+
         match key_event.code {
-            KeyCode::Char('j') if modifiers.contains(KeyModifiers::CONTROL) => self.drag_down()?,
-            KeyCode::Char('k') if modifiers.contains(KeyModifiers::CONTROL) => self.drag_up()?,
+            KeyCode::Esc => {
+                self.reset_mode();
+                self.clear_selection();
+            }
+            // actions
+            KeyCode::Enter => self.play()?,
+            KeyCode::Char('d') | KeyCode::Delete => self.remove()?,
+            KeyCode::Char('j') if ctrl => self.drag_down()?,
+            KeyCode::Char('k') if ctrl => self.drag_up()?,
             // navigation
             KeyCode::Char('g') | KeyCode::Home => self.first(),
             KeyCode::Char('G') | KeyCode::End => self.last(),
@@ -282,9 +479,19 @@ impl QueueTab {
             KeyCode::Char('o') | KeyCode::Char('.') => self.jump_to_current(),
             KeyCode::Char('[') => self.prev_album(),
             KeyCode::Char(']') => self.next_album(),
-            // actions
-            KeyCode::Enter => self.play()?,
-            KeyCode::Char('d') | KeyCode::Delete => self.remove()?,
+            // selection
+            KeyCode::Char('v') if alt => self.reverse_selection(),
+            KeyCode::Char('v') => {
+                self.enter_mode(Mode::Select);
+                self.select_focused();
+            }
+            KeyCode::Char('V') => self.select_all(),
+            KeyCode::Char('b') => self.select_album(),
+            KeyCode::Char('m') => self.select_focused(),
+            KeyCode::Char('J') => self.toggle_select_next(),
+            KeyCode::Char('K') => self.toggle_select_prev(),
+            KeyCode::Char('u') => self.deselect_focused(),
+            KeyCode::Char('U') => self.clear_selection(),
             _ => {}
         }
         Ok(())

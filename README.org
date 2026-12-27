@@ -7,13 +7,35 @@
 CLOSED: [2026-10-26 Mon 00:28]
 * DONE Global footer
 CLOSED: [2026-10-11 Sun 17:11]
-* STRT 1. Queue tab
-* TODO 2. Files tab
-* TODO 3. Search tab
-* TODO 4. Library tab
-* STRT 5. Playlists tab
-* TODO 6. Outputs tab
-* TODO 7. Tag editor tab
-* TODO 8. Free real estate
-* TODO 9. Visualizer tab
-* TODO 0. Clock tab
+* STRT [5/13] 1. Queue tab
+** DONE Table
+** DONE Basic keys
+** DONE Jump to current
+** DONE Jump albums
+** DONE Selections
+CLOSED: [2026-12-27 Sun 18:53]
+** TODO Crop queue
+** TODO Clear queue
+** TODO Sorting
+** TODO Save new playlist
+** TODO Add to playlist
+** TODO Lyrics
+** TODO Song info
+** TODO Song tags
+* TODO [0/0] 2. Files tab
+* TODO [0/0] 3. Search tab
+* TODO [0/0] 4. Library tab
+* STRT [1/8] 5. Playlists tab
+** DONE List playlist
+** TODO Rename playlist
+** TODO Play playlists
+** TODO Add playlists to queue
+** TODO Playlist songs table
+** TODO Remove songs
+** TODO Reorder songs
+** TODO Jump to current
+* TODO [0/0] 6. Outputs tab
+* TODO [0/0] 7. Tag editor tab
+* IDEA [0/0] 8. Free real estate
+* TODO [0/0] 9. Visualizer tab
+* TODO [0/0] 0. Clock tab

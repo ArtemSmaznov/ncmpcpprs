@@ -195,6 +195,7 @@ impl Widget for &QueueTab {
 
         // modeline
 
+        let selected_tracks = self.selection().len();
         let tracks = self.queue().len();
         let length = LongDuration::from(
             self.queue()
@@ -203,7 +204,16 @@ impl Widget for &QueueTab {
                 .sum::<Duration>(),
         );
 
-        let mut line = Line::from(tracks.to_span().bold());
+        let mut line = Line::from("");
+        if !self.selection().is_empty() {
+            line.push_span("[".magenta());
+            line.push_span(selected_tracks.to_span().magenta());
+            line.push_span("/".magenta());
+            line.push_span(tracks.to_span().magenta().bold());
+            line.push_span("]".magenta());
+        } else {
+            line.push_span(tracks.to_span().bold());
+        };
         line.push_span(" tracks");
         if tracks > 0 {
             line.push_span(" | ");
@@ -227,9 +237,11 @@ impl Widget for &QueueTab {
 
         self.queue().to_owned().into_iter().for_each(|song| {
             let currently_playing = Some(&song) == self.current_song();
+            let index = song.place.unwrap().pos as usize;
+            let song_is_selected = self.is_selected(index);
 
-            let artist = Cell::new(song.artist.unwrap_or_default()).yellow();
-            let track = Cell::from(
+            let mut artist = Cell::new(song.artist.unwrap_or_default()).yellow();
+            let mut track = Cell::from(
                 Line::from(match song.tags.iter().find(|(key, _)| key == "Track") {
                     Some((_, track)) => track.to_owned(),
                     None => String::from(""),
@@ -238,7 +250,7 @@ impl Widget for &QueueTab {
             )
             .green();
 
-            let title = Cell::new(
+            let mut title = Cell::new(
                 song.title.unwrap_or(
                     song.file
                         .split('/')
@@ -247,7 +259,7 @@ impl Widget for &QueueTab {
                         .to_string(),
                 ),
             );
-            let album = Cell::new(
+            let mut album = Cell::new(
                 song.tags
                     .iter()
                     .find(|(key, _)| key == "Album")
@@ -262,12 +274,21 @@ impl Widget for &QueueTab {
             )
             .magenta();
 
-            let row = Row::new([artist, track, title, album, duration]);
-            if currently_playing {
-                rows.push(row.bold().on_black());
-            } else {
-                rows.push(row);
+            if song_is_selected {
+                artist = artist.magenta();
+                track = track.magenta();
+                title = title.magenta();
+                album = album.magenta();
             }
+            let mut row = Row::new([artist, track, title, album, duration]);
+            if currently_playing {
+                row = row.bold();
+                row = row.on_black();
+            }
+            if song_is_selected {
+                row = row.magenta();
+            }
+            rows.push(row);
         });
 
         StatefulWidget::render(
@@ -277,7 +298,7 @@ impl Widget for &QueueTab {
                 .row_highlight_style(Style::new().reversed()),
             body_area,
             buf,
-            &mut self.state(),
+            &mut self.table_state(),
         );
     }
 }

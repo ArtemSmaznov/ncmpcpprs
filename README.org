@@ -19,7 +19,7 @@ Compiled binary can be located at =./target/release/ncmpcpprs=
 CLOSED: [2026-10-26 Mon 00:28]
 ** DONE Global footer
 CLOSED: [2026-10-11 Sun 17:11]
-** STRT [5/13] 1. Queue tab
+** STRT [6/13] 1. Queue tab
 *** DONE Table
 *** DONE Basic keys
 *** DONE Jump to current
@@ -27,7 +27,8 @@ CLOSED: [2026-10-11 Sun 17:11]
 *** DONE Selections
 CLOSED: [2026-12-27 Sun 18:53]
 *** TODO Crop queue
-*** TODO Clear queue
+*** DONE Clear queue
+CLOSED: [2026-12-27 Sun 23:53]
 *** TODO Sorting
 *** TODO Save new playlist
 *** TODO Add to playlist

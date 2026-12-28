@@ -136,6 +136,13 @@ impl App {
         self.queue_tab.load_queue(self.queue.as_ref());
     }
 
+    /// Clears the current playing queue.
+    fn clear_queue(&mut self) -> Result<(), mpd::error::Error> {
+        self.mpd.clear()?;
+        self.set_queue();
+        Ok(())
+    }
+
     /// Updates user [`Playlist`]s from the [`MPD`] connection.
     fn set_playlists(&mut self) {
         self.playlists = self.mpd.playlists().unwrap_or_default();
@@ -370,6 +377,7 @@ impl App {
                     _ => (),
                 }
             }
+            QueueTabEvent::ClearQueue => self.clear_queue()?,
             QueueTabEvent::DragUp(position) => {
                 self.drag_up(position)?;
                 self.set_queue();

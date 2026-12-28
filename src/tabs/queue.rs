@@ -18,6 +18,7 @@ pub(crate) enum QueueTabEvent {
     PlaySong(u32),
     SeekForward,
     SeekBackward,
+    ClearQueue,
     /// Remove focused or selected [`Song`]s from queue.
     RemoveSongsFromQueue(Vec<usize>),
     DragUp(u32),
@@ -272,6 +273,11 @@ impl QueueTab {
         }
     }
 
+    /// Clears the current playing queue.
+    fn clear_queue(&mut self) -> Result<()> {
+        self.send_queue_event(QueueTabEvent::ClearQueue)
+    }
+
     /// Rewinds the current [`Song`].
     fn seek_backward(&mut self) -> Result<()> {
         self.send_queue_event(QueueTabEvent::SeekBackward)
@@ -466,9 +472,10 @@ impl QueueTab {
             }
             // actions
             KeyCode::Enter => self.play()?,
-            KeyCode::Char('d') | KeyCode::Delete => self.remove()?,
             KeyCode::Char('j') if ctrl => self.drag_down()?,
             KeyCode::Char('k') if ctrl => self.drag_up()?,
+            KeyCode::Char('d') | KeyCode::Delete => self.remove()?,
+            KeyCode::Char('C') => self.clear_queue()?,
             // navigation
             KeyCode::Char('g') | KeyCode::Home => self.first(),
             KeyCode::Char('G') | KeyCode::End => self.last(),

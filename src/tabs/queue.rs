@@ -118,9 +118,9 @@ impl QueueTab {
 
     /// Selects the [`Album`] around cursor position.
     pub fn select_album(&mut self) {
-        if let Some(current_position) = &self.focused() {
+        if let Some(current_index) = &self.focused() {
             let default = (String::new(), String::new());
-            let song = &self.queue[*current_position];
+            let song = &self.queue[*current_index];
             let (_, current_album) = song
                 .tags
                 .iter()
@@ -246,8 +246,8 @@ impl QueueTab {
     /// Plays [`Song`] under cursor.
     fn play(&mut self) -> Result<()> {
         match self.focused() {
-            Some(position) if position > 0 => {
-                let event = QueueTabEvent::PlaySong(position as u32);
+            Some(index) if index > 0 => {
+                let event = QueueTabEvent::PlaySong(index as u32);
                 self.send_queue_event(event)
             }
             _ => Ok(()),
@@ -258,8 +258,8 @@ impl QueueTab {
     fn remove(&mut self) -> Result<()> {
         match self.selection.is_empty() {
             true => {
-                if let Some(position) = self.focused() {
-                    let event = QueueTabEvent::RemoveSongsFromQueue([position].to_vec());
+                if let Some(index) = self.focused() {
+                    let event = QueueTabEvent::RemoveSongsFromQueue([index].to_vec());
                     self.send_queue_event(event)?;
                 }
                 Ok(())

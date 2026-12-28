@@ -252,8 +252,8 @@ impl App {
     }
 
     /// Play the [`Song`] at a given position in the queue.
-    fn play_song(&mut self, position: u32) -> Result<()> {
-        self.mpd.switch(position)?;
+    fn play_song(&mut self, index: u32) -> Result<()> {
+        self.mpd.switch(index)?;
         Ok(())
     }
 
@@ -261,16 +261,16 @@ impl App {
     fn remove_songs_from_queue(&mut self, mut selection: Vec<usize>) -> Result<()> {
         selection.sort();
         selection.reverse();
-        for position in selection {
-            self.mpd.delete(position as u32)?
+        for index in selection {
+            self.mpd.delete(index as u32)?
         }
         Ok(())
     }
 
     /// Move the focused [`Song`] up in the queue.
-    fn drag_up(&mut self, position: u32) -> Result<()> {
-        let prev_position = position.saturating_sub(1) as usize;
-        self.mpd.shift(position, prev_position).or(Ok(()))
+    fn drag_up(&mut self, index: u32) -> Result<()> {
+        let to = index.saturating_sub(1) as usize;
+        self.mpd.shift(index, to).or(Ok(()))
     }
 
     /// Move the focused or selected [`Song`]s up in the queue.
@@ -290,9 +290,9 @@ impl App {
     }
 
     /// Move the focused [`Song`] down in the queue.
-    fn drag_down(&mut self, position: u32) -> Result<()> {
-        let next_position = position.saturating_add(1) as usize;
-        self.mpd.shift(position, next_position).or(Ok(()))
+    fn drag_down(&mut self, index: u32) -> Result<()> {
+        let to = index.saturating_add(1) as usize;
+        self.mpd.shift(index, to).or(Ok(()))
     }
 
     /// Move the focused or selected [`Song`]s down in the queue.
@@ -363,7 +363,7 @@ impl App {
     /// Handle Queue tab events.
     pub fn handle_queue_event(&mut self, event: QueueTabEvent) -> Result<()> {
         match event {
-            QueueTabEvent::PlaySong(position) => self.play_song(position)?,
+            QueueTabEvent::PlaySong(index) => self.play_song(index)?,
             QueueTabEvent::SeekBackward => self.seek_backward()?,
             QueueTabEvent::SeekForward => self.seek_forward()?,
             QueueTabEvent::RemoveSongsFromQueue(selection) => {
@@ -373,23 +373,23 @@ impl App {
                 // ensure selection does not end up outside of queue when
                 // removing last item
                 match self.queue_tab.focused() {
-                    Some(position) if position >= self.queue_tab.queue().len() => {
+                    Some(index) if index >= self.queue_tab.queue().len() => {
                         self.queue_tab.last();
                     }
                     _ => (),
                 }
             }
             QueueTabEvent::ClearQueue => self.clear_queue()?,
-            QueueTabEvent::DragUp(position) => {
-                self.drag_up(position)?;
+            QueueTabEvent::DragUp(index) => {
+                self.drag_up(index)?;
                 self.set_queue();
             }
             QueueTabEvent::DragUpSelection(selection) => {
                 self.drag_up_selection(selection)?;
                 self.set_queue();
             }
-            QueueTabEvent::DragDown(position) => {
-                self.drag_down(position)?;
+            QueueTabEvent::DragDown(index) => {
+                self.drag_down(index)?;
                 self.set_queue();
             }
             QueueTabEvent::DragDownSelection(selection) => {

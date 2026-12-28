@@ -59,20 +59,20 @@ impl PlaylistsTab {
 
     /// Select previous playlist in the queue.
     pub fn prev(&mut self) {
-        let position = match self.state.selected() {
-            Some(position) => position.saturating_sub(1),
+        let index = match self.state.selected() {
+            Some(index) => index.saturating_sub(1),
             None => 0,
         };
-        self.state.select(Some(position))
+        self.state.select(Some(index))
     }
 
     /// Select next playlist in the queue.
     pub fn next(&mut self) {
-        let position = match self.state.selected() {
-            Some(position) => position.saturating_add(1),
+        let index = match self.state.selected() {
+            Some(index) => index.saturating_add(1),
             None => 0,
         };
-        self.state.select(Some(position))
+        self.state.select(Some(index))
     }
 
     pub fn set_playlists(&mut self, playlists: &[Playlist]) {

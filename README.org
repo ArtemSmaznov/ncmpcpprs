@@ -14,11 +14,12 @@ cargo build --release
 
 Compiled binary can be located at =./target/release/ncmpcpprs=
 
-* Milestones
+* Road map
 ** DONE Global header
 CLOSED: [2026-10-26 Mon 00:28]
 ** DONE Global footer
 CLOSED: [2026-10-11 Sun 17:11]
+** TODO Config
 ** STRT [6/13] 1. Queue tab
 *** DONE Table
 *** DONE Basic keys

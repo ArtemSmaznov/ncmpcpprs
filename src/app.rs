@@ -137,7 +137,7 @@ impl App {
     }
 
     /// Clears the current playing queue.
-    fn clear_queue(&mut self) -> Result<(), mpd::error::Error> {
+    fn clear_queue(&mut self) -> Result<()> {
         self.mpd.clear()?;
         self.set_queue();
         Ok(())
@@ -215,17 +215,19 @@ impl App {
     }
 
     /// Rewind the current [`Song`].
-    fn seek_backward(&mut self) -> Result<(), mpd::error::Error> {
+    fn seek_backward(&mut self) -> Result<()> {
         let (position, _) = self.status.time.unwrap_or_default();
         let position = position.saturating_sub(SEEK_TIME);
-        self.mpd.rewind(position)
+        self.mpd.rewind(position)?;
+        Ok(())
     }
 
     /// Fast-forward the current [`Song`].
-    fn seek_forward(&mut self) -> Result<(), mpd::error::Error> {
+    fn seek_forward(&mut self) -> Result<()> {
         let (position, _) = self.status.time.unwrap_or_default();
         let position = position.saturating_add(SEEK_TIME);
-        self.mpd.rewind(position)
+        self.mpd.rewind(position)?;
+        Ok(())
     }
 
     /// Play current [`Song`] from the beginning.
@@ -236,27 +238,27 @@ impl App {
     }
 
     /// Increase the volume.
-    fn volume_up(&mut self) -> Result<(), mpd::error::Error> {
+    fn volume_up(&mut self) -> Result<()> {
         let volume = self.status.volume;
-        self.mpd.volume(volume.saturating_add(VOLUME_STEP))
+        self.mpd.volume(volume.saturating_add(VOLUME_STEP))?;
+        Ok(())
     }
 
     /// Decrease the volume.
-    fn volume_down(&mut self) -> Result<(), mpd::error::Error> {
+    fn volume_down(&mut self) -> Result<()> {
         let volume = self.status.volume;
-        self.mpd.volume(volume.saturating_sub(VOLUME_STEP))
+        self.mpd.volume(volume.saturating_sub(VOLUME_STEP))?;
+        Ok(())
     }
 
     /// Play the [`Song`] at a given position in the queue.
-    fn play_song(&mut self, position: u32) -> Result<(), mpd::error::Error> {
-        self.mpd.switch(position)
+    fn play_song(&mut self, position: u32) -> Result<()> {
+        self.mpd.switch(position)?;
+        Ok(())
     }
 
     /// Remove selected [`Song`]s from queue.
-    fn remove_songs_from_queue(
-        &mut self,
-        mut selection: Vec<usize>,
-    ) -> Result<(), mpd::error::Error> {
+    fn remove_songs_from_queue(&mut self, mut selection: Vec<usize>) -> Result<()> {
         selection.sort();
         selection.reverse();
         for position in selection {
@@ -266,13 +268,13 @@ impl App {
     }
 
     /// Move the focused [`Song`] up in the queue.
-    fn drag_up(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+    fn drag_up(&mut self, position: u32) -> Result<()> {
         let prev_position = position.saturating_sub(1) as usize;
         self.mpd.shift(position, prev_position).or(Ok(()))
     }
 
     /// Move the focused or selected [`Song`]s up in the queue.
-    fn drag_up_selection(&mut self, mut selection: Vec<usize>) -> Result<(), mpd::error::Error> {
+    fn drag_up_selection(&mut self, mut selection: Vec<usize>) -> Result<()> {
         selection.sort();
         for index in selection {
             let to = index.saturating_sub(1);
@@ -288,13 +290,13 @@ impl App {
     }
 
     /// Move the focused [`Song`] down in the queue.
-    fn drag_down(&mut self, position: u32) -> Result<(), mpd::error::Error> {
+    fn drag_down(&mut self, position: u32) -> Result<()> {
         let next_position = position.saturating_add(1) as usize;
         self.mpd.shift(position, next_position).or(Ok(()))
     }
 
     /// Move the focused or selected [`Song`]s down in the queue.
-    fn drag_down_selection(&mut self, mut selection: Vec<usize>) -> Result<(), mpd::error::Error> {
+    fn drag_down_selection(&mut self, mut selection: Vec<usize>) -> Result<()> {
         selection.sort();
         selection.reverse();
         for index in selection {
